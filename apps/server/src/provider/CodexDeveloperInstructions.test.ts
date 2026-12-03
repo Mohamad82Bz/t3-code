@@ -83,8 +83,12 @@ function runtimeInstructions(runtime: Parameters<typeof buildCodexAdditionalCont
   return buildCodexAdditionalContext(runtime).t3_code_runtime!.value;
 }
 
-it("delivers shell title instructions separately from collaboration modes", () => {
+it("does not ask Codex to add shell title comments", () => {
   const context = buildCodexAdditionalContext({ model: "gpt-6-luna", reasoningEffort: "high" });
-  NodeAssert.match(context.t3_code_command_titles!.value, /# t3-title:/);
-  NodeAssert.match(context.t3_code_command_titles!.value, /cmd\.exe/);
+  NodeAssert.doesNotMatch(
+    Object.values(context)
+      .map((entry) => entry.value)
+      .join("\n"),
+    /# t3-title:/,
+  );
 });
