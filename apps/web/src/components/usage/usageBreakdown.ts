@@ -2,6 +2,7 @@ import type { UsageTokenTotals } from "@t3tools/contracts";
 import {
   isModelCostUnknown,
   type CategoryCost,
+  type HourlyTotals,
   type ModelTotals,
   type SpeedCost,
 } from "@t3tools/shared/usageMerge";
@@ -9,6 +10,28 @@ import {
 import { msg } from "gt-react";
 
 import type { ShareSegment } from "./UsageShareBar";
+
+const centsFormatter = new Intl.NumberFormat("en-US", {
+  useGrouping: false,
+  maximumFractionDigits: 2,
+});
+
+export function hourlySessionDisplayCosts(
+  hour: Pick<HourlyTotals, "costUsd"> & {
+    readonly sessions: readonly Pick<HourlyTotals["sessions"][number], "costUsd">[];
+  },
+): readonly number[] {
+  // Give spare cents to the largest fractional remainders so the displayed rows sum to the hour.
+  const cents = hour.sessions.map((session) => session.costUsd * 100);
+  const rounded = cents.map(Math.floor);
+  const totalCents = Math.round(Number(centsFormatter.format(hour.costUsd)) * 100);
+  const spare = totalCents - rounded.reduce((sum, value) => sum + value, 0);
+  const byRemainder = cents
+    .map((value, index) => ({ index, remainder: value - rounded[index]! }))
+    .sort((a, b) => b.remainder - a.remainder);
+  for (const { index } of byRemainder.slice(0, Math.max(0, spare))) rounded[index]! += 1;
+  return rounded.map((value) => value / 100);
+}
 
 export function sortModelsByTokens(models: readonly ModelTotals[]) {
   return models.toSorted(

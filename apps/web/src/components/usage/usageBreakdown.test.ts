@@ -1,7 +1,7 @@
 import type { ModelTotals } from "@t3tools/shared/usageMerge";
 import { describe, expect, it } from "vite-plus/test";
 
-import { cacheHitRate, costPerMillionTokens } from "./usageBreakdown";
+import { cacheHitRate, costPerMillionTokens, hourlySessionDisplayCosts } from "./usageBreakdown";
 
 const model = (
   name: string,
@@ -26,6 +26,15 @@ const model = (
   costShare: 0,
   tokenShare: 0,
   ...overrides,
+});
+
+it("distributes fractional session cents to match the displayed hour total", () => {
+  expect(
+    hourlySessionDisplayCosts({
+      costUsd: 1.005,
+      sessions: [{ costUsd: 0.504 }, { costUsd: 0.27 }, { costUsd: 0.231 }],
+    }),
+  ).toEqual([0.51, 0.27, 0.23]);
 });
 
 describe("model rates", () => {

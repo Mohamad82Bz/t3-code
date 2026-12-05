@@ -3,6 +3,7 @@ import {
   type EnvironmentId,
   type UsageBucket,
   type UsageProviderKind,
+  type UsageSessionThread,
   type UsageSource,
   type UsageSourceFingerprint,
   type UsageSummary,
@@ -56,6 +57,17 @@ export interface HourlyTotals {
   readonly costUsd: number;
   readonly totalTokens: number;
   readonly byProvider: ReadonlyMap<UsageProviderKind, { costUsd: number; totalTokens: number }>;
+  readonly sessions: readonly HourlySessionTotal[];
+}
+
+export interface HourlySessionTotal {
+  readonly key: string;
+  readonly environmentId: EnvironmentId;
+  readonly environmentLabel: string;
+  readonly provider: UsageProviderKind;
+  readonly sessionId: string | null;
+  readonly thread: UsageSessionThread | undefined;
+  readonly costUsd: number;
 }
 
 export interface CostQuality {
@@ -407,11 +419,18 @@ export function mergeUsage(
       costUsd: number;
       totalTokens: number;
       byProvider: Map<UsageProviderKind, { costUsd: number; totalTokens: number }>;
+      sessions: Map<string, HourlySessionTotal>;
     }
   >();
   const contributingEnvironments: EnvironmentId[] = [];
 
   for (const environment of current) {
+    const sessionThreads = new Map(
+      environment.summary.sessionThreads?.map((thread) => [
+        JSON.stringify([thread.provider, thread.sessionId]),
+        thread,
+      ]),
+    );
     const { buckets, sessionsByProvider } = ownedContribution(
       environment,
       ownerScanByFingerprint,
@@ -522,6 +541,7 @@ export function mergeUsage(
           costUsd: 0,
           totalTokens: 0,
           byProvider: new Map<UsageProviderKind, { costUsd: number; totalTokens: number }>(),
+          sessions: new Map<string, HourlySessionTotal>(),
         };
         hour.costUsd += bucket.costUsd;
         hour.totalTokens += tokens;
@@ -532,6 +552,29 @@ export function mergeUsage(
         hourProvider.costUsd += bucket.costUsd;
         hourProvider.totalTokens += tokens;
         hour.byProvider.set(bucket.provider, hourProvider);
+        const contributions =
+          bucket.sessionCosts ??
+          (bucket.costUsd === 0 ? [] : [{ sessionId: null, costUsd: bucket.costUsd }]);
+        for (const { sessionId, costUsd } of contributions) {
+          const thread =
+            sessionId === null
+              ? undefined
+              : sessionThreads.get(JSON.stringify([bucket.provider, sessionId]));
+          const key = JSON.stringify([
+            environment.environmentId,
+            thread ? [thread.threadId] : [bucket.provider, bucket.sourcePath ?? null, sessionId],
+          ]);
+          const session = hour.sessions.get(key);
+          hour.sessions.set(key, {
+            key,
+            environmentId: environment.environmentId,
+            environmentLabel: environment.label,
+            provider: session?.provider ?? bucket.provider,
+            sessionId: session?.sessionId ?? sessionId,
+            thread,
+            costUsd: (session?.costUsd ?? 0) + costUsd,
+          });
+        }
         hourlyAccumulator.set(bucket.hourStart, hour);
       }
     }
@@ -575,9 +618,14 @@ export function mergeUsage(
     }))
     .sort((a, b) => a.day.localeCompare(b.day));
 
-  const hourly: HourlyTotals[] = [...hourlyAccumulator.values()].sort((a, b) =>
-    a.hourStart.localeCompare(b.hourStart),
-  );
+  const hourly: HourlyTotals[] = [...hourlyAccumulator.values()]
+    .map((hour) => ({
+      ...hour,
+      sessions: [...hour.sessions.values()].sort(
+        (a, b) => b.costUsd - a.costUsd || a.key.localeCompare(b.key),
+      ),
+    }))
+    .sort((a, b) => a.hourStart.localeCompare(b.hourStart));
 
   return {
     costUsd,

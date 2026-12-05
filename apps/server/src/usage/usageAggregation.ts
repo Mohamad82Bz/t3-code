@@ -61,6 +61,7 @@ interface MutableBucket {
   unpricedTokens: number;
   providerReportedRecords: number;
   sessions: Set<string>;
+  sessionCosts: Map<string | null, number> | null;
 }
 
 export interface AggregateOptions {
@@ -325,6 +326,13 @@ export class UsageAggregator {
     totals.outputTokens += record.totals.outputTokens;
     totals.reasoningTokens += record.totals.reasoningTokens;
     bucket.costUsd += priced.costUsd;
+    if (bucket.sessionCosts !== null && priced.costUsd !== 0) {
+      const sessionId = record.sessionId || null;
+      bucket.sessionCosts.set(
+        sessionId,
+        (bucket.sessionCosts.get(sessionId) ?? 0) + priced.costUsd,
+      );
+    }
     if (priced.categoryCostUsd !== null) {
       const sum = bucket.categoryCostUsd;
       const add = priced.categoryCostUsd;
@@ -408,6 +416,7 @@ export class UsageAggregator {
         unpricedTokens: 0,
         providerReportedRecords: 0,
         sessions: new Set<string>(),
+        sessionCosts: window === null ? null : new Map(),
       };
       this.#buckets.set(key, bucket);
     }
@@ -455,6 +464,14 @@ export class UsageAggregator {
         unpricedRecords: bucket.unpricedRecords,
         unpricedTokens: bucket.unpricedTokens,
         sessions: bucket.sessions.size,
+        ...(bucket.sessionCosts === null
+          ? {}
+          : {
+              sessionCosts: Array.from(bucket.sessionCosts, ([sessionId, costUsd]) => ({
+                sessionId,
+                costUsd,
+              })),
+            }),
       });
     }
     buckets.sort(

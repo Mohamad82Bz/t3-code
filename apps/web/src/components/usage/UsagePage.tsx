@@ -2,6 +2,7 @@ import { ChatGptUsageButton } from "../settings/ChatGptUsageButton";
 import { usesChatGptSharing } from "@t3tools/shared/usageLimits";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { useAtomValue } from "@effect/atom-react";
+import { Link } from "@tanstack/react-router";
 import type { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Atom } from "effect/reactivity";
 import {
@@ -10,9 +11,16 @@ import {
   type UsageProviderKind,
   type UsageSummaryInput,
 } from "@t3tools/contracts";
-import { CircleAlertIcon, ChevronDownIcon, InfoIcon, SlidersHorizontalIcon } from "lucide-react";
+import {
+  CircleAlertIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  InfoIcon,
+  MessageSquareIcon,
+  SlidersHorizontalIcon,
+} from "lucide-react";
 import { T, useGT, useLocale, useMessages, Var } from "gt-react";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
@@ -78,6 +86,8 @@ import {
   WorkspaceBreadcrumbText,
 } from "../WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
+import { useProjectLookups } from "../CommandPaletteLookups";
+import { ThreadCommandSubtitle } from "../ThreadCommandSubtitle";
 import { UsageLimitsSection } from "./UsageLimits";
 import { UsagePriceOverrides } from "./UsagePriceOverrides";
 import { UsageProviderChart } from "./UsageProviderChart";
@@ -85,6 +95,7 @@ import { SpeedPremium, UsageModelDialog } from "./UsageModelDialog";
 import { UsageShareBar } from "./UsageShareBar";
 import {
   costTypeSegments,
+  hourlySessionDisplayCosts,
   modelShare,
   sortModelsByTokens,
   speedCostSegments,
@@ -1047,43 +1058,18 @@ function UsageOverview({
                   </tr>
                 ) : (
                   breakdownPeriods.map((period) => (
-                    <tr
+                    <UsageTimeBreakdownRow
                       key={"hourStart" in period ? period.hourStart : period.day}
-                      className="border-b border-border/50 transition-colors hover:bg-muted/50"
-                    >
-                      <td className="py-2 pl-2 text-foreground">
-                        {"hourStart" in period
+                      period={period}
+                      label={
+                        "hourStart" in period
                           ? formatHourShort(period.hourStart, shownWindow.timeZone, hour12, locale)
-                          : formatDayShort(period.day, locale)}
-                      </td>
-                      {activeProviders.map((provider) => (
-                        <td
-                          key={provider}
-                          className={cn(
-                            "py-2 pl-4 text-right text-muted-foreground tabular-nums",
-                            figureClass(loadingProviders.has(provider)),
-                          )}
-                        >
-                          {formatUsd(period.byProvider.get(provider)?.costUsd ?? 0, locale)}
-                        </td>
-                      ))}
-                      <td
-                        className={cn(
-                          "py-2 pl-4 text-right text-foreground tabular-nums",
-                          figureClass(loadingPartial),
-                        )}
-                      >
-                        {formatUsd(period.costUsd, locale)}
-                      </td>
-                      <td
-                        className={cn(
-                          "py-2 pr-2 pl-4 text-right text-muted-foreground tabular-nums",
-                          figureClass(loadingPartial),
-                        )}
-                      >
-                        {formatTokens(period.totalTokens)}
-                      </td>
-                    </tr>
+                          : formatDayShort(period.day, locale)
+                      }
+                      activeProviders={activeProviders}
+                      loadingProviders={loadingProviders}
+                      loading={loadingPartial}
+                    />
                   ))
                 )}
               </tbody>
@@ -1092,6 +1078,151 @@ function UsageOverview({
         )}
       </section>
     </div>
+  );
+}
+
+function UsageTimeBreakdownRow({
+  period,
+  label,
+  activeProviders,
+  loadingProviders,
+  loading,
+}: {
+  readonly period: DailyTotals | HourlyTotals;
+  readonly label: string;
+  readonly activeProviders: readonly UsageProviderKind[];
+  readonly loadingProviders: ReadonlySet<UsageProviderKind>;
+  readonly loading: boolean;
+}) {
+  const gt = useGT();
+  const locale = useLocale();
+  const detailsId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const hourly = "hourStart" in period;
+
+  return (
+    <>
+      <tr className="relative border-b border-border/50 transition-colors hover:bg-muted/50 has-focus-visible:bg-muted/50">
+        <td className="py-2 pl-2 text-foreground">
+          {hourly ? (
+            <button
+              type="button"
+              aria-label={gt("Sessions at {hour}", { hour: label })}
+              aria-expanded={expanded}
+              aria-controls={expanded ? detailsId : undefined}
+              onClick={() => setExpanded(!expanded)}
+              className="flex items-center gap-1.5 outline-none after:absolute after:inset-0 after:cursor-pointer focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+            >
+              <ChevronRightIcon
+                aria-hidden
+                className={cn("size-3.5 text-muted-foreground", expanded && "rotate-90")}
+              />
+              {label}
+            </button>
+          ) : (
+            label
+          )}
+        </td>
+        {activeProviders.map((provider) => (
+          <td
+            key={provider}
+            className={cn(
+              "py-2 pl-4 text-right text-muted-foreground tabular-nums",
+              figureClass(loadingProviders.has(provider)),
+            )}
+          >
+            {formatUsd(period.byProvider.get(provider)?.costUsd ?? 0, locale)}
+          </td>
+        ))}
+        <td
+          className={cn("py-2 pl-4 text-right text-foreground tabular-nums", figureClass(loading))}
+        >
+          {formatUsd(period.costUsd, locale)}
+        </td>
+        <td
+          className={cn(
+            "py-2 pr-2 pl-4 text-right text-muted-foreground tabular-nums",
+            figureClass(loading),
+          )}
+        >
+          {formatTokens(period.totalTokens)}
+        </td>
+      </tr>
+      {hourly && expanded ? (
+        <tr id={detailsId} className="border-b border-border/50 bg-muted/25">
+          <td colSpan={activeProviders.length + 3} className="py-1 pr-2 pl-7">
+            <UsageHourSessions hour={period} />
+          </td>
+        </tr>
+      ) : null}
+    </>
+  );
+}
+
+function UsageHourSessions({ hour }: { readonly hour: HourlyTotals }) {
+  const gt = useGT();
+  const locale = useLocale();
+  const { projectByKey } = useProjectLookups();
+  const costs = hourlySessionDisplayCosts(hour);
+  if (hour.sessions.length === 0) {
+    return (
+      <p className="py-2 text-xs text-muted-foreground">
+        <T>No session costs for this hour.</T>
+      </p>
+    );
+  }
+  const multipleEnvironments =
+    new Set(hour.sessions.map((session) => session.environmentId)).size > 1;
+  return (
+    <ul className="divide-y divide-border/40">
+      {hour.sessions.map(
+        ({ key, environmentId, environmentLabel, provider, sessionId, thread }, index) => {
+          const title = thread?.title || sessionId || gt("Unattributed usage");
+          const project = thread
+            ? (projectByKey.get(`${environmentId}:${thread.projectId}`) ?? null)
+            : null;
+          return (
+            <li key={key} className="relative flex items-center justify-between gap-4 py-1.5">
+              <div className="flex min-w-0 items-center gap-2">
+                {thread ? (
+                  <MessageSquareIcon
+                    aria-hidden
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                  />
+                ) : (
+                  <ProviderMark provider={provider} className="size-3.5 shrink-0" />
+                )}
+                <div className="flex min-w-0 flex-col">
+                  {thread && !thread.archived ? (
+                    <Link
+                      to="/$environmentId/$threadId"
+                      params={{ environmentId, threadId: thread.threadId }}
+                      className="text-foreground wrap-anywhere whitespace-normal outline-none after:absolute after:inset-0 hover:underline focus-visible:underline"
+                    >
+                      {title}
+                    </Link>
+                  ) : (
+                    <span className="text-foreground wrap-anywhere whitespace-normal">{title}</span>
+                  )}
+                  <ThreadCommandSubtitle
+                    project={project}
+                    projectTitle={thread?.projectTitle ?? providerLabel(provider)}
+                    branch={thread?.branch ?? null}
+                    worktreePath={null}
+                    environmentLabel={multipleEnvironments ? environmentLabel : null}
+                    isCurrent={false}
+                    variant="favicon-workspace"
+                  />
+                </div>
+              </div>
+              <span className="shrink-0 text-foreground tabular-nums">
+                {formatUsd(costs[index]!, locale)}
+              </span>
+            </li>
+          );
+        },
+      )}
+    </ul>
   );
 }
 

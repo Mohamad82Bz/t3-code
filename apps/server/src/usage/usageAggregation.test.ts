@@ -71,6 +71,32 @@ function aggregate(
 }
 
 describe("UsageAggregator", () => {
+  it("attributes only priced usage within each hour after merging duplicate requests", () => {
+    const result = aggregate(
+      [
+        record({ dedupeKey: "shared" }),
+        record({ dedupeKey: "shared", sessionId: "copy", speed: "fast" }),
+        record({ sessionId: "session-b", speed: "fast" }),
+        record({ sessionId: "unpriced", model: "unknown-model" }),
+        record({ timestampMs: Date.parse("2026-08-07T03:05:00Z") }),
+        record({ sessionId: "" }),
+      ],
+      "UTC",
+      "hour",
+    );
+    const priced = result.buckets.filter((bucket) => bucket.costUsd > 0);
+    expect(priced.map((bucket) => bucket.sessionCosts?.map(({ sessionId }) => sessionId))).toEqual([
+      ["session-a"],
+      ["session-b", null, "session-a"],
+    ]);
+    for (const bucket of result.buckets) {
+      expect(bucket.sessionCosts?.reduce((sum, session) => sum + session.costUsd, 0)).toBeCloseTo(
+        bucket.costUsd,
+        12,
+      );
+    }
+  });
+
   it("splits a bucket's cost by category and speed", () => {
     const [bucket] = aggregate([record(), record({ speed: "fast" })]).buckets;
 

@@ -2,6 +2,8 @@ import {
   USAGE_CONTRACT_VERSION,
   USAGE_MERGE_COMPATIBLE_SINCE,
   type EnvironmentId,
+  ProjectId,
+  ThreadId,
   type UsageBucket,
   type UsageDay,
   type UsageProviderKind,
@@ -82,6 +84,46 @@ function environment(id: string, usageSummary: UsageSummary): EnvironmentUsage {
 }
 
 describe("mergeUsage", () => {
+  it("sorts contributing threads by hourly cost and keeps duplicate source costs out", () => {
+    const hourStart = "2026-08-07T03:00:00Z";
+    const source = { provider: "claude" as const, hostId: "host", homePath: "/claude" };
+    const cell = bucket({
+      hourStart,
+      costUsd: 6,
+      sessionCosts: [
+        { sessionId: "a", costUsd: 2 },
+        { sessionId: "b", costUsd: 3 },
+        { sessionId: "external", costUsd: 1 },
+      ],
+    });
+    const merged = mergeUsage(
+      [
+        environment("a", {
+          ...summary([cell, bucket({ hourStart, model: "another-model", costUsd: 0.5 })], [source]),
+          sessionThreads: ["a", "b"].map((sessionId) => ({
+            provider: "claude",
+            sessionId,
+            threadId: ThreadId.make("thread"),
+            title: "Test thread",
+            projectId: ProjectId.make("project"),
+            projectTitle: "Test project",
+            branch: null,
+            archived: false,
+          })),
+        }),
+        environment("b", summary([cell], [source])),
+      ],
+      USAGE_CONTRACT_VERSION,
+    );
+    const [hour] = merged.hourly;
+    expect(hour?.sessions.map((session) => [session.thread?.title, session.costUsd])).toEqual([
+      ["Test thread", 5],
+      [undefined, 1],
+      [undefined, 0.5],
+    ]);
+    expect(hour?.costUsd).toBe(6.5);
+  });
+
   it("counts a Cursor account once across servers while retaining each server's other providers", () => {
     const account = {
       provider: "cursor" as const,

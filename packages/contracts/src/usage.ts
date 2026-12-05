@@ -1,6 +1,12 @@
 import * as Schema from "effect/Schema";
 
-import { ForwardCompatibleArray, NonNegativeInt, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import {
+  ForwardCompatibleArray,
+  NonNegativeInt,
+  ProjectId,
+  ThreadId,
+  TrimmedNonEmptyString,
+} from "./baseSchemas.ts";
 
 /** Bump for incompatible UsageSummary changes; skipped unknown array variants need no bump. */
 export const USAGE_CONTRACT_VERSION = 6 as const;
@@ -50,6 +56,23 @@ export const UsageCategoryCost = Schema.Struct({
 });
 export type UsageCategoryCost = typeof UsageCategoryCost.Type;
 
+const UsageSessionContribution = Schema.Struct({
+  sessionId: Schema.NullOr(Schema.String),
+  costUsd: Schema.Number,
+});
+
+const UsageSessionThread = Schema.Struct({
+  provider: UsageProviderKind,
+  sessionId: Schema.String,
+  threadId: ThreadId,
+  title: Schema.String,
+  projectId: ProjectId,
+  projectTitle: Schema.NullOr(Schema.String),
+  branch: Schema.NullOr(Schema.String),
+  archived: Schema.Boolean,
+});
+export type UsageSessionThread = typeof UsageSessionThread.Type;
+
 export const UsageBucket = Schema.Struct({
   day: UsageDay,
   hourStart: Schema.optional(TrimmedNonEmptyString),
@@ -69,6 +92,8 @@ export const UsageBucket = Schema.Struct({
   /** Absent from older servers; merges then estimate it from the unpriced record share. */
   unpricedTokens: Schema.optional(NonNegativeInt),
   sessions: NonNegativeInt,
+  /** Present for hourly buckets on servers that support session attribution. */
+  sessionCosts: Schema.optional(Schema.Array(UsageSessionContribution)),
 });
 export type UsageBucket = typeof UsageBucket.Type;
 
@@ -155,6 +180,7 @@ export const UsageSummary = Schema.Struct({
   sinceDay: UsageDay,
   untilDay: UsageDay,
   buckets: ForwardCompatibleArray(UsageBucket),
+  sessionThreads: Schema.optional(Schema.Array(UsageSessionThread)),
   sources: ForwardCompatibleArray(UsageSource),
   pricing: UsagePricing,
   scanDurationMs: NonNegativeInt,
