@@ -25,10 +25,14 @@ function isAppActive() {
   return AppState.currentState === "active";
 }
 
-export function useSidebarThreadSpectators(environmentId: EnvironmentId, threadId: ThreadId) {
+export function useSidebarThreadSpectators(
+  environmentId: EnvironmentId,
+  threadId: ThreadId,
+  enabled = true,
+) {
   const active = useSyncExternalStore(subscribeAppState, isAppActive);
   const { presentationById } = useEnvironments();
-  const target = threadPresenceOverviewTarget(environmentId, presentationById, active);
+  const target = threadPresenceOverviewTarget(environmentId, presentationById, enabled && active);
   const select = useMemo(
     () => (result: AsyncResult.AsyncResult<Readonly<Record<string, ThreadSpectators>>, unknown>) =>
       Option.getOrUndefined(AsyncResult.value(result))?.[threadId] ?? EMPTY_SPECTATORS,

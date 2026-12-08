@@ -62,8 +62,8 @@ export function CodexQuotaDock({ environmentId }: { readonly environmentId: Envi
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not refresh Codex quotas"),
-          description: gt("Showing the last reading."),
+          title: gt`Could not refresh Codex quotas`,
+          description: gt`Showing the last reading.`,
         }),
       );
     }
@@ -76,14 +76,14 @@ export function CodexQuotaDock({ environmentId }: { readonly environmentId: Envi
     >
       <div className="flex items-center gap-1.5 ps-1">
         <OpenAI className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="me-auto text-xs font-medium text-foreground">{gt("Codex quotas")}</span>
+        <span className="me-auto text-xs font-medium text-foreground">{gt`Codex quotas`}</span>
         <Tooltip>
           <TooltipTrigger
             render={
               <Button
                 variant="ghost-muted"
                 size="icon-micro"
-                aria-label={gt("Refresh Codex quotas")}
+                aria-label={gt`Refresh Codex quotas`}
                 disabled={refreshing}
                 onClick={() => void refreshQuotas()}
               />
@@ -91,7 +91,7 @@ export function CodexQuotaDock({ environmentId }: { readonly environmentId: Envi
           >
             {refreshing ? <span aria-hidden>…</span> : <RefreshCwIcon aria-hidden />}
           </TooltipTrigger>
-          <TooltipPopup>{gt("Refresh Codex quotas")}</TooltipPopup>
+          <TooltipPopup>{gt`Refresh Codex quotas`}</TooltipPopup>
         </Tooltip>
         {dock.inline ? (
           <Tooltip>
@@ -100,14 +100,14 @@ export function CodexQuotaDock({ environmentId }: { readonly environmentId: Envi
                 <Button
                   variant="ghost-muted"
                   size="icon-micro"
-                  aria-label={gt("Collapse Codex quotas")}
+                  aria-label={gt`Collapse Codex quotas`}
                   onClick={() => setCollapsed(true)}
                 />
               }
             >
               <ChevronDownIcon aria-hidden />
             </TooltipTrigger>
-            <TooltipPopup>{gt("Collapse Codex quotas")}</TooltipPopup>
+            <TooltipPopup>{gt`Collapse Codex quotas`}</TooltipPopup>
           </Tooltip>
         ) : null}
       </div>
@@ -121,7 +121,7 @@ export function CodexQuotaDock({ environmentId }: { readonly environmentId: Envi
               <h3 className="truncate px-1 text-2xs text-muted-foreground">{source.label}</h3>
             ) : null}
             <p className="px-1 text-2xs text-muted-foreground">
-              {gt("Session / weekly left · session reset")}
+              {gt`Session / weekly left · session reset`}
             </p>
             {source.accounts.map((account, index) => (
               <div
@@ -152,7 +152,7 @@ export function CodexQuotaDock({ environmentId }: { readonly environmentId: Envi
   );
   return (
     <aside
-      aria-label={gt("Codex account quota dock")}
+      aria-label={gt`Codex account quota dock`}
       className="absolute bottom-3 left-3 z-20 hidden sm:block"
     >
       {dock.inline && !collapsed ? (
@@ -167,7 +167,7 @@ export function CodexQuotaDock({ environmentId }: { readonly environmentId: Envi
           variant="outline"
           size="xs"
           onClick={() => setCollapsed(false)}
-          aria-label={gt("Expand Codex quotas")}
+          aria-label={gt`Expand Codex quotas`}
         >
           <OpenAI aria-hidden />
           Codex
@@ -177,11 +177,7 @@ export function CodexQuotaDock({ environmentId }: { readonly environmentId: Envi
         <Popover>
           <PopoverTrigger
             render={
-              <Button
-                variant="outline"
-                size="icon-sm"
-                aria-label={gt("Show Codex account quotas")}
-              />
+              <Button variant="outline" size="icon-sm" aria-label={gt`Show Codex account quotas`} />
             }
           >
             <OpenAI aria-hidden />

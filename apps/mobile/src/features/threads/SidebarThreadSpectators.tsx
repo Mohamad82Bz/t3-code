@@ -1,28 +1,18 @@
 import { useGT } from "gt-react-native";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { ThreadSpectators } from "@t3tools/contracts";
 import { View } from "react-native";
 
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { AppText } from "../../components/ui/AppText";
-import { useSidebarThreadSpectators } from "../../state/threadPresence";
 
-export function SidebarThreadSpectators({
-  environmentId,
-  threadId,
-}: {
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
-}) {
+export function SidebarThreadSpectators({ spectators }: { readonly spectators: ThreadSpectators }) {
   const gt = useGT();
-  const spectators = useSidebarThreadSpectators(environmentId, threadId);
   const first = spectators[0];
   if (first === undefined) return null;
   return (
     <View
       accessible
-      accessibilityLabel={gt("Viewing this session: {names}", {
-        names: spectators.map((spectator) => spectator.label).join(", "),
-      })}
+      accessibilityLabel={gt`Viewing this session: ${{ names: spectators.map((spectator) => spectator.label).join(", ") }}`}
       className="max-w-28 shrink-0 flex-row items-center gap-1 rounded border border-border bg-foreground/5 px-1"
     >
       <EnvironmentMachineSymbol

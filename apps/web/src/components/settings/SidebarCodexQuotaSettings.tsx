@@ -32,16 +32,14 @@ export function SidebarCodexQuotaSettings() {
   const sizeSetting = searchableSetting("sidebar-codex-quota-size");
 
   return (
-    <SettingsSection id="sidebar-codex-quota" title={gt("Sidebar Codex quota")}>
+    <SettingsSection id="sidebar-codex-quota" title={gt`Sidebar Codex quota`}>
       <SettingsRow
         {...displaySetting}
-        description={gt(
-          "Show quota percentages with reset details, only percentages, or nothing in the sidebar.",
-        )}
+        description={gt`Show quota percentages with reset details, only percentages, or nothing in the sidebar.`}
         resetAction={
           sidebarCodexQuotaDisplay !== DEFAULT_CLIENT_SETTINGS.sidebarCodexQuotaDisplay ? (
             <SettingResetButton
-              ariaLabel={gt("Reset quota display to default")}
+              ariaLabel={gt`Reset quota display to default`}
               onClick={() =>
                 updateSettings({
                   sidebarCodexQuotaDisplay: DEFAULT_CLIENT_SETTINGS.sidebarCodexQuotaDisplay,
@@ -70,11 +68,11 @@ export function SidebarCodexQuotaSettings() {
       />
       <SettingsRow
         {...sizeSetting}
-        description={gt("Change the text size of the sidebar quota summary.")}
+        description={gt`Change the text size of the sidebar quota summary.`}
         resetAction={
           sidebarCodexQuotaTextSize !== DEFAULT_CLIENT_SETTINGS.sidebarCodexQuotaTextSize ? (
             <SettingResetButton
-              ariaLabel={gt("Reset quota text size to default")}
+              ariaLabel={gt`Reset quota text size to default`}
               onClick={() =>
                 updateSettings({
                   sidebarCodexQuotaTextSize: DEFAULT_CLIENT_SETTINGS.sidebarCodexQuotaTextSize,

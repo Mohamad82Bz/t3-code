@@ -44,14 +44,14 @@ export function useCodexCredentialAction(
       stackedThreadToast({
         type: result._tag === "Success" ? "success" : "error",
         title: account.identifier
-          ? gt("Codex account {account}", { account: account.identifier })
-          : gt("Codex credential"),
+          ? gt`Codex account ${{ account: account.identifier }}`
+          : gt`Codex credential`,
         description:
           result._tag === "Success"
             ? result.value.message
             : "error" in result.cause && result.cause.error instanceof Error
               ? result.cause.error.message
-              : gt("Could not update the credential. Refresh to check its state."),
+              : gt`Could not update the credential. Refresh to check its state.`,
       }),
     );
   };
@@ -95,8 +95,8 @@ export function CompactCodexCredentialCard({
                 disabled={Boolean(busy) || !available}
                 aria-label={
                   account.disabled
-                    ? gt("{summary} Click to enable.", { summary })
-                    : gt("{summary} Click to disable.", { summary })
+                    ? gt`${{ summary }} Click to enable.`
+                    : gt`${{ summary }} Click to disable.`
                 }
                 aria-pressed={!account.disabled}
                 onClick={() =>
@@ -130,21 +130,19 @@ export function CompactCodexCredentialCard({
           <TooltipPopup side="right">
             <div className="flex max-w-64 flex-col gap-1">
               <span>{summary}</span>
-              {resetsIn ? <span>{gt("Session {resetsIn}", { resetsIn })}</span> : null}
+              {resetsIn ? <span>{gt`Session ${{ resetsIn }}`}</span> : null}
               {weekly ? (
                 <span>
-                  {gt("Weekly {resetsIn}", {
-                    resetsIn: formatResetsIn(weekly, now) ?? gt("Reset time unavailable"),
-                  })}
+                  {gt`Weekly ${{ resetsIn: formatResetsIn(weekly, now) ?? gt`Reset time unavailable` }}`}
                 </span>
               ) : null}
-              {account.commented ? <span>{gt("Has comment")}</span> : null}
+              {account.commented ? <span>{gt`Has comment`}</span> : null}
               <span>
                 {available
                   ? account.disabled
-                    ? gt("Enable this CPA credential")
-                    : gt("Disable this CPA credential")
-                  : gt("Credential controls are unavailable.")}
+                    ? gt`Enable this CPA credential`
+                    : gt`Disable this CPA credential`
+                  : gt`Credential controls are unavailable.`}
               </span>
             </div>
           </TooltipPopup>
@@ -156,7 +154,7 @@ export function CompactCodexCredentialCard({
                 <Button
                   variant="ghost-muted"
                   size="icon-micro"
-                  aria-label={gt("Start Quota for {account}", { account: account.identifier })}
+                  aria-label={gt`Start Quota for ${{ account: account.identifier }}`}
                   disabled={Boolean(busy) || !available}
                   onClick={() => void act({ type: "startQuota" })}
                 />
@@ -165,7 +163,7 @@ export function CompactCodexCredentialCard({
               {busy === "startQuota" ? <span aria-hidden>…</span> : <PlayIcon aria-hidden />}
             </TooltipTrigger>
             <TooltipPopup side="right">
-              {gt("Start Quota for {account}", { account: account.identifier })}
+              {gt`Start Quota for ${{ account: account.identifier }}`}
             </TooltipPopup>
           </Tooltip>
         </div>

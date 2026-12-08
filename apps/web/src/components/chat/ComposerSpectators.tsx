@@ -11,7 +11,7 @@ export function ComposerSpectators({ spectators }: { readonly spectators: Thread
   return (
     <div
       role="group"
-      aria-label={gt("Session spectators")}
+      aria-label={gt`Session spectators`}
       className="flex min-w-0 max-w-40 shrink items-center gap-1.5 px-2 sm:max-w-60"
     >
       {spectators.slice(0, 2).map((spectator) => (
@@ -21,7 +21,7 @@ export function ComposerSpectators({ spectators }: { readonly spectators: Thread
               <span
                 tabIndex={0}
                 className="inline-flex h-6 min-w-0 max-w-28 items-center gap-1.5 rounded-md border border-border/50 bg-foreground/4 px-2 text-xs text-muted-foreground opacity-100 transition-opacity duration-150 motion-reduce:transition-none starting:opacity-0"
-                aria-label={gt("Viewing this session: {names}", { names: spectator.label })}
+                aria-label={gt`Viewing this session: ${{ names: spectator.label }}`}
               />
             }
           >
@@ -29,9 +29,7 @@ export function ComposerSpectators({ spectators }: { readonly spectators: Thread
             <span className="truncate">{spectator.label}</span>
             <span aria-hidden className="size-1 shrink-0 rounded-full bg-success/80" />
           </TooltipTrigger>
-          <TooltipPopup>
-            {gt("Viewing this session: {names}", { names: spectator.label })}
-          </TooltipPopup>
+          <TooltipPopup>{gt`Viewing this session: ${{ names: spectator.label }}`}</TooltipPopup>
         </Tooltip>
       ))}
       {overflow.length > 0 ? (
@@ -41,7 +39,7 @@ export function ComposerSpectators({ spectators }: { readonly spectators: Thread
               <span
                 tabIndex={0}
                 className="text-xs tabular-nums text-muted-foreground"
-                aria-label={gt("{count} more spectators", { count: overflow.length })}
+                aria-label={gt`${{ count: overflow.length }} more spectators`}
               />
             }
           >

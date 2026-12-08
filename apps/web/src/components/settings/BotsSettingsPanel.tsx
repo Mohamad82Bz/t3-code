@@ -107,18 +107,16 @@ function EnvironmentBots({ environment }: { environment: EnvironmentPresentation
   };
   return (
     <>
-      <SettingsSection title={gt("Bots")}>
+      <SettingsSection title={gt`Bots`}>
         <SettingsRow
           id="enable-bots"
-          title={gt("Enable Bots")}
-          description={gt(
-            "Show the bot launcher on this environment. Turning it off keeps your bots, projects, and threads.",
-          )}
+          title={gt`Enable Bots`}
+          description={gt`Show the bot launcher on this environment. Turning it off keeps your bots, projects, and threads.`}
           control={
             <Switch
               checked={snapshot?.enabled ?? false}
               disabled={snapshot === null || toggling || !canToggle}
-              aria-label={gt("Enable Bots")}
+              aria-label={gt`Enable Bots`}
               onCheckedChange={(value) => void changeEnabled(value)}
             />
           }
@@ -126,22 +124,22 @@ function EnvironmentBots({ environment }: { environment: EnvironmentPresentation
       </SettingsSection>
       {snapshot === null ? (
         <p className="px-3 text-sm text-muted-foreground" role="status">
-          {AsyncResult.isFailure(result) ? gt("Could not load bots.") : gt("Loading bots…")}
+          {AsyncResult.isFailure(result) ? gt`Could not load bots.` : gt`Loading bots…`}
         </p>
       ) : null}
       {snapshot?.enabled ? (
         <SettingsSection
-          title={gt("Bot roster")}
+          title={gt`Bot roster`}
           headerAction={
             <Button size="sm" disabled={!canMutate} onClick={() => setEditing("new")}>
               <PlusIcon />
-              {gt("Create bot")}
+              {gt`Create bot`}
             </Button>
           }
         >
           <SettingsRow
-            title={gt("Bot Creator")}
-            description={gt("Describe a job and create a bot for it in chat.")}
+            title={gt`Bot Creator`}
+            description={gt`Describe a job and create a bot for it in chat.`}
             control={
               <Button
                 size="sm"
@@ -149,16 +147,14 @@ function EnvironmentBots({ environment }: { environment: EnvironmentPresentation
                 disabled={!canMutate || !creatorModel || openingCreator}
                 onClick={() => void openCreator()}
               >
-                {gt("Open chat")}
+                {gt`Open chat`}
               </Button>
             }
           />
           {snapshot.bots.filter((bot) => bot.threadId !== BOT_CREATOR_THREAD_ID).length === 0 ? (
             <SettingsRow
-              title={gt("No bots yet")}
-              description={gt(
-                "Create a bot to give it a dedicated chat and workspace on this environment.",
-              )}
+              title={gt`No bots yet`}
+              description={gt`Create a bot to give it a dedicated chat and workspace on this environment.`}
             />
           ) : (
             snapshot.bots
@@ -173,7 +169,7 @@ function EnvironmentBots({ environment }: { environment: EnvironmentPresentation
                       {bot.name}
                     </span>
                   }
-                  description={pinned.includes(bot) ? gt("Pinned to launcher") : undefined}
+                  description={pinned.includes(bot) ? gt`Pinned to launcher` : undefined}
                   control={
                     <div className="flex items-center gap-1">
                       <Button
@@ -182,7 +178,7 @@ function EnvironmentBots({ environment }: { environment: EnvironmentPresentation
                         disabled={!canMutate}
                         onClick={() => setEditing(bot)}
                       >
-                        {gt("Edit bot")}
+                        {gt`Edit bot`}
                       </Button>
                       <Button
                         variant="ghost"
@@ -196,7 +192,7 @@ function EnvironmentBots({ environment }: { environment: EnvironmentPresentation
                           />
                         }
                       >
-                        {gt("Open chat")} <ChevronRightIcon />
+                        {gt`Open chat`} <ChevronRightIcon />
                       </Button>
                     </div>
                   }
@@ -330,15 +326,11 @@ function BotProfileEditor({
       >
         <DialogPopup>
           <DialogHeader>
-            <DialogTitle>{bot === null ? gt("Create bot") : gt("Edit bot")}</DialogTitle>
+            <DialogTitle>{bot === null ? gt`Create bot` : gt`Edit bot`}</DialogTitle>
             <DialogDescription>
               {bot === null
-                ? gt(
-                    "A bot starts with an empty T3 chat. No model request runs until you send a message.",
-                  )
-                : gt(
-                    "Set this bot’s standing instructions, memory, and launcher preferences. To change its model, open the chat.",
-                  )}
+                ? gt`A bot starts with an empty T3 chat. No model request runs until you send a message.`
+                : gt`Set this bot’s standing instructions, memory, and launcher preferences. To change its model, open the chat.`}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -368,7 +360,7 @@ function BotProfileEditor({
                   size="sm"
                   onClick={() => setEditingAvatar(true)}
                 >
-                  {gt("Edit avatar")}
+                  {gt`Edit avatar`}
                 </Button>
               </div>
               {bot === null ? (
@@ -412,7 +404,7 @@ function BotProfileEditor({
                   maxLength={2000}
                   rows={3}
                   onChange={(event) => setInstructions(event.currentTarget.value)}
-                  placeholder={gt("Give this bot one job and say what it should leave to others.")}
+                  placeholder={gt`Give this bot one job and say what it should leave to others.`}
                 />
               </div>
               <div className="space-y-2">
@@ -425,7 +417,7 @@ function BotProfileEditor({
                   maxLength={6000}
                   rows={3}
                   onChange={(event) => setMemory(event.currentTarget.value)}
-                  placeholder={gt("Facts and preferences to carry into future conversations.")}
+                  placeholder={gt`Facts and preferences to carry into future conversations.`}
                 />
               </div>
               <div className="space-y-2">
@@ -439,7 +431,7 @@ function BotProfileEditor({
                   inputMode="numeric"
                   aria-invalid={!validCompact}
                   onChange={(event) => setCompact(event.currentTarget.value)}
-                  placeholder={gt("Use provider setting")}
+                  placeholder={gt`Use provider setting`}
                 />
                 <p className="text-xs text-muted-foreground">
                   <T>
@@ -469,7 +461,7 @@ function BotProfileEditor({
                     disabled={busy}
                     onClick={() => void remove()}
                   >
-                    {gt("Remove bot, keep chat")}
+                    {gt`Remove bot, keep chat`}
                   </Button>
                 </div>
               ) : null}
@@ -479,7 +471,7 @@ function BotProfileEditor({
                   !name.trim() || busy || !validCompact || (bot === null && modelUnavailable)
                 }
               >
-                {bot === null ? gt("Create bot") : gt("Save changes")}
+                {bot === null ? gt`Create bot` : gt`Save changes`}
               </Button>
             </DialogFooter>
           </form>

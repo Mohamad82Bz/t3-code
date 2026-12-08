@@ -263,7 +263,7 @@ export function ComposerControlsBar(props: {
       className="shrink-0"
     >
       <CircleAlertIcon className="size-4" />
-      {providerSetupInstanceId ? gt("Open provider settings") : gt("No provider available")}
+      {providerSetupInstanceId ? gt`Open provider settings` : gt`No provider available`}
     </ComposerControl>
   ) : (
     <>
@@ -273,7 +273,7 @@ export function ComposerControlsBar(props: {
         <span
           data-session-cost
           className="shrink-0 px-1 text-xs text-muted-foreground tabular-nums"
-          aria-label={gt("Estimated session cost: {value}", { value: "0$" })}
+          aria-label={gt`Estimated session cost: ${{ value: "0$" }}`}
         >
           0$
         </span>

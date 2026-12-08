@@ -27,10 +27,14 @@ function isVisible() {
   return document.visibilityState === "visible";
 }
 
-export function useSidebarThreadSpectators(environmentId: EnvironmentId, threadId: ThreadId) {
+export function useSidebarThreadSpectators(
+  environmentId: EnvironmentId,
+  threadId: ThreadId,
+  enabled = true,
+) {
   const visible = useSyncExternalStore(subscribeVisibility, isVisible);
   const { presentationById } = useEnvironments();
-  const target = threadPresenceOverviewTarget(environmentId, presentationById, visible);
+  const target = threadPresenceOverviewTarget(environmentId, presentationById, enabled && visible);
   const select = (
     result: AsyncResult.AsyncResult<Readonly<Record<string, ThreadSpectators>>, unknown>,
   ) => Option.getOrUndefined(AsyncResult.value(result))?.[threadId] ?? EMPTY_SPECTATORS;

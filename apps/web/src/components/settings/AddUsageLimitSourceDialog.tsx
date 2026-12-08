@@ -111,7 +111,7 @@ export function AddUsageLimitSourceDialog({
             {http ? (
               <T>Add an HTTP quota source</T>
             ) : source ? (
-              gt("Edit CLIProxyAPI hub")
+              gt`Edit CLIProxyAPI hub`
             ) : (
               <T>Add a CLIProxyAPI hub</T>
             )}
@@ -123,8 +123,8 @@ export function AddUsageLimitSourceDialog({
               </T>
             ) : (
               <T>
-                Show the quota of every account the hub pools, next to the providers on{" "}
-                <Var>{environmentLabel}</Var>. The key stays on that server.
+                Show the quota of every Codex, Claude, and Grok account the hub pools, next to the
+                providers on <Var>{environmentLabel}</Var>. The key stays on that server.
               </T>
             )}
           </DialogDescription>
@@ -156,7 +156,7 @@ export function AddUsageLimitSourceDialog({
               </Label>
               <SecretSourceInput
                 id="usage-source-key"
-                aria-label={http ? gt("Bearer token (optional)") : gt("Management key")}
+                aria-label={http ? gt`Bearer token (optional)` : gt`Management key`}
                 value={keyDraft}
                 sources={secretSources}
                 environmentId={environmentId}
@@ -171,7 +171,7 @@ export function AddUsageLimitSourceDialog({
               </Label>
               <Input
                 id="usage-source-label"
-                placeholder={gt("Defaults to the hub's host name")}
+                placeholder={gt`Defaults to the hub's host name`}
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
               />
@@ -179,22 +179,20 @@ export function AddUsageLimitSourceDialog({
             {!http ? (
               <>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="usage-source-inference-url">
-                    {gt("Inference URL (optional)")}
-                  </Label>
+                  <Label htmlFor="usage-source-inference-url">{gt`Inference URL (optional)`}</Label>
                   <Input
                     id="usage-source-inference-url"
-                    placeholder={gt("Defaults to the hub URL")}
+                    placeholder={gt`Defaults to the hub URL`}
                     value={inferenceUrl}
                     onChange={(event) => setInferenceUrl(event.target.value)}
                   />
                   <p className="text-xs text-muted-foreground">
-                    {gt("Used when CPA management and inference use different ports.")}
+                    {gt`Used when CPA management and inference use different ports.`}
                   </p>
                 </div>
                 <div className="grid gap-1.5">
                   <Label htmlFor="usage-source-inference-key">
-                    {gt("Inference API key (optional)")}
+                    {gt`Inference API key (optional)`}
                   </Label>
                   <SecretInput
                     id="usage-source-inference-key"
@@ -202,10 +200,7 @@ export function AddUsageLimitSourceDialog({
                     onChange={(event) => setInferenceKey(event.target.value)}
                   />
                   <p className="text-xs text-muted-foreground">
-                    {gt(
-                      "Otherwise Start Quota uses a client key from the hub. Keys stay on {environment}.",
-                      { environment: environmentLabel },
-                    )}
+                    {gt`Otherwise Start Quota uses a client key from the hub. Keys stay on ${{ environment: environmentLabel }}.`}
                   </p>
                 </div>
               </>
@@ -223,7 +218,7 @@ export function AddUsageLimitSourceDialog({
             <T>Cancel</T>
           </Button>
           <Button type="submit" form={formId} disabled={!canSave}>
-            {http ? <T>Add source</T> : source ? gt("Save hub") : <T>Add hub</T>}
+            {http ? <T>Add source</T> : source ? gt`Save hub` : <T>Add hub</T>}
           </Button>
         </DialogFooter>
       </DialogPopup>

@@ -48,8 +48,8 @@ function CredentialCard({
               type="button"
               aria-label={
                 account.disabled
-                  ? gt("Enable {account}", { account: account.identifier })
-                  : gt("Disable {account}", { account: account.identifier })
+                  ? gt`Enable ${{ account: account.identifier }}`
+                  : gt`Disable ${{ account: account.identifier }}`
               }
               aria-pressed={!account.disabled}
               disabled={Boolean(busy) || !available}
@@ -66,11 +66,7 @@ function CredentialCard({
             </span>
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <PowerIcon className="size-3" />
-              {busy === "toggle"
-                ? gt("Updating…")
-                : account.disabled
-                  ? gt("Disabled")
-                  : gt("Enabled")}
+              {busy === "toggle" ? gt`Updating…` : account.disabled ? gt`Disabled` : gt`Enabled`}
             </span>
           </span>
           <span className="flex w-full flex-col gap-3">
@@ -81,29 +77,23 @@ function CredentialCard({
                 <span key={kind} className="flex flex-col gap-1.5">
                   <span className="flex items-baseline justify-between gap-2 text-xs">
                     <span className="text-muted-foreground">
-                      {kind === "session" ? gt("Session") : gt("Weekly")}
+                      {kind === "session" ? gt`Session` : gt`Weekly`}
                     </span>
                     <span className="font-semibold text-foreground tabular-nums">
-                      {remaining === null
-                        ? gt("Unavailable")
-                        : gt("{remaining}% left", { remaining })}
+                      {remaining === null ? gt`Unavailable` : gt`${{ remaining }}% left`}
                     </span>
                   </span>
                   <span
                     className="h-1 overflow-hidden rounded-full bg-muted"
                     role="meter"
                     aria-label={
-                      kind === "session"
-                        ? gt("Session quota remaining")
-                        : gt("Weekly quota remaining")
+                      kind === "session" ? gt`Session quota remaining` : gt`Weekly quota remaining`
                     }
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={remaining ?? undefined}
                     aria-valuetext={
-                      remaining === null
-                        ? gt("Unavailable")
-                        : gt("{remaining}% left", { remaining })
+                      remaining === null ? gt`Unavailable` : gt`${{ remaining }}% left`
                     }
                   >
                     <span
@@ -113,8 +103,8 @@ function CredentialCard({
                   </span>
                   <span className="text-2xs text-muted-foreground tabular-nums">
                     {window
-                      ? (formatResetsIn(window, now) ?? gt("Reset time unavailable"))
-                      : gt("No quota data")}
+                      ? (formatResetsIn(window, now) ?? gt`Reset time unavailable`)
+                      : gt`No quota data`}
                   </span>
                 </span>
               );
@@ -124,11 +114,9 @@ function CredentialCard({
         <TooltipPopup>
           {available
             ? account.disabled
-              ? gt("Enable this CPA credential")
-              : gt("Disable this CPA credential")
-            : gt(
-                "Credential management requires provider-management permission and a physical CPA auth file",
-              )}
+              ? gt`Enable this CPA credential`
+              : gt`Disable this CPA credential`
+            : gt`Credential management requires provider-management permission and a physical CPA auth file`}
         </TooltipPopup>
       </Tooltip>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-contain border-t border-border/60 p-3">
@@ -136,9 +124,9 @@ function CredentialCard({
           {account.email ? (
             <RedactedSensitiveText
               value={account.email}
-              ariaLabel={gt("Toggle account email visibility")}
-              revealTooltip={gt("Show email")}
-              hideTooltip={gt("Hide email")}
+              ariaLabel={gt`Toggle account email visibility`}
+              revealTooltip={gt`Show email`}
+              hideTooltip={gt`Hide email`}
               className="max-w-full truncate text-start"
             />
           ) : null}
@@ -147,7 +135,7 @@ function CredentialCard({
           {account.commented ? (
             <>
               <MessageSquareIcon className="size-3" />
-              {gt("Has comment")}
+              {gt`Has comment`}
             </>
           ) : null}
         </span>
@@ -158,7 +146,7 @@ function CredentialCard({
           onClick={() => void act({ type: "startQuota" })}
         >
           <PlayIcon aria-hidden />
-          {busy === "startQuota" ? gt("Starting quota…") : gt("Start Quota")}
+          {busy === "startQuota" ? gt`Starting quota…` : gt`Start Quota`}
         </Button>
         {!account.disabled && account.usageLimits.resetCredits?.nextCreditId ? (
           <ResetCredits
@@ -174,7 +162,7 @@ function CredentialCard({
         ) : null}
         {account.usageLimits.unavailable ? (
           <p className="text-xs text-muted-foreground">
-            {account.usageLimits.unavailable.message ?? gt("Quota unavailable.")}
+            {account.usageLimits.unavailable.message ?? gt`Quota unavailable.`}
           </p>
         ) : null}
       </div>
@@ -202,9 +190,7 @@ export function UsageCodexCredentials({
           </span>
         </h2>
         <p className="text-xs text-muted-foreground">
-          {gt(
-            "Select a card to toggle its CPA credential. Start Quota sends one small request and restores the original state.",
-          )}
+          {gt`Select a card to toggle its CPA credential. Start Quota sends one small request and restores the original state.`}
         </p>
         <div className="flex flex-wrap items-start gap-3">
           <div className="flex flex-1 flex-wrap items-start gap-3">

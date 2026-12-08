@@ -25,23 +25,23 @@ export function PinnedBots({
   return (
     <View className="mb-3 gap-2 rounded-2xl bg-surface px-3 py-2">
       <View className="flex-row items-center justify-between">
-        <Text className="text-sm font-semibold text-foreground">{gt("Bots")}</Text>
+        <Text className="text-sm font-semibold text-foreground">{gt`Bots`}</Text>
         <Pressable
           accessibilityRole="button"
           className="min-h-11 justify-center px-2"
           onPress={onSettings}
         >
-          <Text className="text-sm font-medium text-foreground">{gt("All bots")}</Text>
+          <Text className="text-sm font-medium text-foreground">{gt`All bots`}</Text>
         </Pressable>
       </View>
       {bots.map(({ bot, thread }) => {
         const working = threadRuntimeIsActive(thread.runtime);
         const pending = thread.hasPendingApprovals
-          ? gt("Needs approval")
+          ? gt`Needs approval`
           : thread.hasPendingUserInput
-            ? gt("Has a question")
+            ? gt`Has a question`
             : working
-              ? gt("Working")
+              ? gt`Working`
               : null;
         const key = scopedThreadKey(thread.environmentId, thread.id);
         return (
@@ -54,7 +54,7 @@ export function PinnedBots({
           >
             <MobileBotAvatar appearance={resolveBotAppearance(bot)} size={32} working={working} />
             <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-foreground">
-              {bot.threadId === BOT_CREATOR_THREAD_ID ? gt("Bot Creator") : bot.name}
+              {bot.threadId === BOT_CREATOR_THREAD_ID ? gt`Bot Creator` : bot.name}
             </Text>
             {pending ? <Text className="text-xs text-muted-foreground">{pending}</Text> : null}
           </Pressable>

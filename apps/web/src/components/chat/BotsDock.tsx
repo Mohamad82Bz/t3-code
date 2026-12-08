@@ -86,11 +86,11 @@ export function BotsDock({
   const statusLabel = (state: (typeof bots)[number]["state"]) => {
     switch (state) {
       case "approval":
-        return gt("Needs approval");
+        return gt`Needs approval`;
       case "question":
-        return gt("Has a question");
+        return gt`Has a question`;
       case "working":
-        return gt("Working");
+        return gt`Working`;
       case null:
         return null;
     }
@@ -99,21 +99,21 @@ export function BotsDock({
     <>
       <div className="flex min-h-8 items-center gap-1.5 px-2.5 py-1.5">
         <BotIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="me-auto text-xs font-medium text-foreground">{gt("Bots")}</span>
+        <span className="me-auto text-xs font-medium text-foreground">{gt`Bots`}</span>
         {!open ? null : (
           <Button
             size="xs"
             variant="ghost-muted"
             render={<Link to="/settings/bots" search={{ machine: environmentId }} />}
           >
-            {gt("All bots")}
+            {gt`All bots`}
           </Button>
         )}
         {open && canReorder && bots.length > 1 ? (
           <Button
             variant="ghost-muted"
             size="icon-micro"
-            aria-label={gt("Reorder bots")}
+            aria-label={gt`Reorder bots`}
             aria-pressed={orderMode}
             onClick={() => setOrderMode(!orderMode)}
           >
@@ -124,7 +124,7 @@ export function BotsDock({
           <Button
             variant="ghost-muted"
             size="icon-micro"
-            aria-label={collapsed ? gt("Expand bot launcher") : gt("Collapse bot launcher")}
+            aria-label={collapsed ? gt`Expand bot launcher` : gt`Collapse bot launcher`}
             aria-expanded={!collapsed}
             onClick={() => setCollapsed(!collapsed)}
           >
@@ -140,7 +140,7 @@ export function BotsDock({
               search={{ machine: environmentId }}
               className="underline-offset-4 hover:underline focus-visible:underline"
             >
-              {gt("Set up your bot launcher")}
+              {gt`Set up your bot launcher`}
             </Link>
           </div>
         ) : (
@@ -183,7 +183,7 @@ export function BotsDock({
                       <Button
                         size="icon-micro"
                         variant="ghost-muted"
-                        aria-label={gt("Move bot earlier")}
+                        aria-label={gt`Move bot earlier`}
                         disabled={index === 0}
                         onClick={() => move(bot.threadId, bots[index - 1]?.bot.threadId ?? null)}
                       >
@@ -192,7 +192,7 @@ export function BotsDock({
                       <Button
                         size="icon-micro"
                         variant="ghost-muted"
-                        aria-label={gt("Move bot later")}
+                        aria-label={gt`Move bot later`}
                         disabled={index === bots.length - 1}
                         onClick={() => move(bot.threadId, bots[index + 2]?.bot.threadId ?? null)}
                       >
@@ -208,7 +208,7 @@ export function BotsDock({
     </>
   );
   return (
-    <aside aria-label={gt("Bot launcher")} className="absolute left-3 top-3 z-20">
+    <aside aria-label={gt`Bot launcher`} className="absolute left-3 top-3 z-20">
       {layout.inline ? (
         <div
           className="rounded-lg border border-border/70 bg-background shadow-sm"
@@ -220,7 +220,7 @@ export function BotsDock({
         <Popover>
           <PopoverTrigger
             render={
-              <Button variant="outline" size="icon-sm" aria-label={gt("Expand bot launcher")} />
+              <Button variant="outline" size="icon-sm" aria-label={gt`Expand bot launcher`} />
             }
           >
             <BotIcon aria-hidden />

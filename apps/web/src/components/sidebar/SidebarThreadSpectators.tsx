@@ -1,19 +1,11 @@
 import { useGT } from "gt-react";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { ThreadSpectators } from "@t3tools/contracts";
 
-import { useSidebarThreadSpectators } from "../../state/threadPresence";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
-export function SidebarThreadSpectators({
-  environmentId,
-  threadId,
-}: {
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
-}) {
+export function SidebarThreadSpectators({ spectators }: { readonly spectators: ThreadSpectators }) {
   const gt = useGT();
-  const spectators = useSidebarThreadSpectators(environmentId, threadId);
   if (spectators.length === 0) return null;
   const names = spectators.map((spectator) => spectator.label).join(", ");
   return (
@@ -22,7 +14,7 @@ export function SidebarThreadSpectators({
         render={
           <span
             tabIndex={0}
-            aria-label={gt("Viewing this session: {names}", { names })}
+            aria-label={gt`Viewing this session: ${{ names }}`}
             className="inline-flex max-w-40 shrink-0 items-center gap-1 text-3xs text-muted-foreground"
           />
         }
@@ -39,7 +31,7 @@ export function SidebarThreadSpectators({
         ))}
         {spectators.length > 2 ? <span>+{spectators.length - 2}</span> : null}
       </TooltipTrigger>
-      <TooltipPopup>{gt("Viewing this session: {names}", { names })}</TooltipPopup>
+      <TooltipPopup>{gt`Viewing this session: ${{ names }}`}</TooltipPopup>
     </Tooltip>
   );
 }

@@ -31,17 +31,17 @@ export function SidebarEnvironmentFilter({
 
   return (
     <Menu>
-      <MenuTrigger render={<SidebarHeaderIconButton label={gt("Filter by environment")} />}>
+      <MenuTrigger render={<SidebarHeaderIconButton label={gt`Filter by environment`} />}>
         <MonitorCogIcon className="size-4" />
         {filtered ? (
           <span className="absolute right-1 top-1 size-1.5 rounded-full bg-primary" />
         ) : null}
       </MenuTrigger>
-      <MenuPopup align="start" aria-label={gt("Filter by environment")}>
+      <MenuPopup align="start" aria-label={gt`Filter by environment`}>
         <MenuGroup>
-          <MenuGroupLabel>{gt("Environments")}</MenuGroupLabel>
+          <MenuGroupLabel>{gt`Environments`}</MenuGroupLabel>
           <MenuItem closeOnClick={false} onClick={() => onExcludedEnvironmentIdsChange([])}>
-            {gt("Select all")}
+            {gt`Select all`}
           </MenuItem>
           <MenuSeparator />
           {environments.map((environment) => (
@@ -49,7 +49,7 @@ export function SidebarEnvironmentFilter({
               key={environment.environmentId}
               checked={!excludedEnvironmentIds.includes(environment.environmentId)}
               closeOnClick={false}
-              title={gt("Right-click to show only this environment")}
+              title={gt`Right-click to show only this environment`}
               onCheckedChange={(checked) =>
                 onExcludedEnvironmentIdsChange(
                   checked

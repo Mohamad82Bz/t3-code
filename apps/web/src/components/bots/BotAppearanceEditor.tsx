@@ -63,7 +63,7 @@ export function BotAppearanceEditor({
       setCrop({ image, zoom: 1, x: 0, y: 0 });
       setTab("image");
     } catch {
-      setError(gt("Choose a PNG, JPEG, WebP, or GIF under 25 MB."));
+      setError(gt`Choose a PNG, JPEG, WebP, or GIF under 25 MB.`);
     } finally {
       setBusy(false);
     }
@@ -92,7 +92,7 @@ export function BotAppearanceEditor({
     ctx.drawImage(crop.image, (size - w) / 2 + crop.x * size, (size - h) / 2 + crop.y * size, w, h);
     const picture = canvas.toDataURL("image/webp", 0.8);
     if (picture.length > 131_072) {
-      setError(gt("The cropped avatar is too large."));
+      setError(gt`The cropped avatar is too large.`);
       return;
     }
     setDraft({ ...draft, picture });
@@ -103,7 +103,7 @@ export function BotAppearanceEditor({
     const definition = decodeAvatarDefinition(json);
     const encoded = definition === null ? "" : JSON.stringify(definition);
     if (definition === null || encoded.length > 16_384) {
-      setError(gt("That is not a valid Open Bot Avatar definition."));
+      setError(gt`That is not a valid Open Bot Avatar definition.`);
       return;
     }
     setDraft({ shape: `object:${definition.id}`, color: draft.color, definition: encoded });
@@ -118,9 +118,9 @@ export function BotAppearanceEditor({
       const result = await onDraw(description.trim());
       if (result?.definition && decodeAvatarDefinition(result.definition))
         setDraft({ ...result, color: draft.color });
-      else setError(gt("The model did not produce a valid avatar."));
+      else setError(gt`The model did not produce a valid avatar.`);
     } catch {
-      setError(gt("Could not draw an avatar with this bot’s model."));
+      setError(gt`Could not draw an avatar with this bot’s model.`);
     } finally {
       setBusy(false);
     }
@@ -134,7 +134,7 @@ export function BotAppearanceEditor({
     >
       <DialogPopup>
         <DialogHeader>
-          <DialogTitle>{gt("Edit avatar")}</DialogTitle>
+          <DialogTitle>{gt`Edit avatar`}</DialogTitle>
         </DialogHeader>
         <div
           className="scrollbar-gutter-both max-h-[60dvh] space-y-5 overflow-y-auto px-5 py-3"
@@ -157,7 +157,7 @@ export function BotAppearanceEditor({
                 aria-pressed={tab === "shape"}
                 onClick={() => setTab("shape")}
               >
-                {gt("Shape")}
+                {gt`Shape`}
               </Button>
               <Button
                 type="button"
@@ -166,7 +166,7 @@ export function BotAppearanceEditor({
                 aria-pressed={tab === "image"}
                 onClick={() => setTab("image")}
               >
-                {gt("Upload")}
+                {gt`Upload`}
               </Button>
             </div>
             <Button
@@ -179,13 +179,13 @@ export function BotAppearanceEditor({
                 setMood("idle");
               }}
             >
-              {gt("Reset")}
+              {gt`Reset`}
             </Button>
           </div>
           <div className="flex flex-col items-center gap-3 rounded-lg bg-muted/40 py-4">
             <BotAvatar appearance={draft} state={mood} size={96} animate />
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              {gt("Preview animation")}
+              {gt`Preview animation`}
               <select
                 className="rounded-md border bg-background px-2 py-1 text-foreground"
                 value={mood}
@@ -205,7 +205,7 @@ export function BotAppearanceEditor({
           {tab === "shape" ? (
             <>
               <fieldset className="space-y-2">
-                <legend className="text-xs font-medium text-muted-foreground">{gt("Shape")}</legend>
+                <legend className="text-xs font-medium text-muted-foreground">{gt`Shape`}</legend>
                 <div className="grid grid-cols-6 gap-1 sm:grid-cols-8">
                   {[...new Set([...PICKER_SHAPES, ...config.shapes])].map((shape) => (
                     <AvatarChoice
@@ -219,9 +219,7 @@ export function BotAppearanceEditor({
                 </div>
               </fieldset>
               <fieldset className="space-y-2">
-                <legend className="text-xs font-medium text-muted-foreground">
-                  {gt("Objects")}
-                </legend>
+                <legend className="text-xs font-medium text-muted-foreground">{gt`Objects`}</legend>
                 <div className="grid grid-cols-6 gap-1 sm:grid-cols-8">
                   {objectAvatars.map((avatar) => {
                     const shape = `object:${avatar.id}`;
@@ -239,7 +237,7 @@ export function BotAppearanceEditor({
               </fieldset>
               <fieldset className="space-y-2">
                 <legend className="text-xs font-medium text-muted-foreground">
-                  {gt("Avatar color")}
+                  {gt`Avatar color`}
                 </legend>
                 <div className="flex flex-wrap items-center gap-2">
                   {PICKER_COLORS.map(({ id, name }) => (
@@ -256,16 +254,16 @@ export function BotAppearanceEditor({
                   <input
                     type="color"
                     value={colorHex(draft.color)}
-                    aria-label={gt("Custom color")}
+                    aria-label={gt`Custom color`}
                     className="size-8 cursor-pointer bg-transparent"
                     onChange={(event) => setDraft({ ...draft, color: event.currentTarget.value })}
                   />
                 </div>
               </fieldset>
               <details className="space-y-2">
-                <summary className="cursor-pointer text-sm">{gt("Import an avatar")}</summary>
+                <summary className="cursor-pointer text-sm">{gt`Import an avatar`}</summary>
                 <Textarea
-                  aria-label={gt("Avatar JSON")}
+                  aria-label={gt`Avatar JSON`}
                   rows={3}
                   maxLength={16_384}
                   value={json}
@@ -278,14 +276,14 @@ export function BotAppearanceEditor({
                   disabled={!json.trim()}
                   onClick={importAvatar}
                 >
-                  {gt("Use this avatar")}
+                  {gt`Use this avatar`}
                 </Button>
               </details>
               {onDraw ? (
                 <details className="space-y-2">
-                  <summary className="cursor-pointer text-sm">{gt("Draw a new object")}</summary>
+                  <summary className="cursor-pointer text-sm">{gt`Draw a new object`}</summary>
                   <Input
-                    aria-label={gt("Describe the new object")}
+                    aria-label={gt`Describe the new object`}
                     maxLength={200}
                     value={description}
                     onChange={(event) => setDescription(event.currentTarget.value)}
@@ -297,7 +295,7 @@ export function BotAppearanceEditor({
                     disabled={busy || !description.trim()}
                     onClick={() => void draw()}
                   >
-                    {busy ? gt("Drawing…") : gt("Draw it")}
+                    {busy ? gt`Drawing…` : gt`Draw it`}
                   </Button>
                 </details>
               ) : null}
@@ -306,7 +304,7 @@ export function BotAppearanceEditor({
             <div className="space-y-3">
               <div
                 role="img"
-                aria-label={gt("Drag to reposition")}
+                aria-label={gt`Drag to reposition`}
                 className="relative mx-auto aspect-square w-48 touch-none overflow-hidden rounded-full bg-muted"
                 onPointerDown={(event) => {
                   event.currentTarget.setPointerCapture(event.pointerId);
@@ -344,7 +342,7 @@ export function BotAppearanceEditor({
                 />
               </div>
               <label className="flex items-center gap-3 text-sm">
-                {gt("Zoom")}
+                {gt`Zoom`}
                 <input
                   type="range"
                   min="1"
@@ -359,10 +357,10 @@ export function BotAppearanceEditor({
               </label>
               <div className="flex justify-center gap-2">
                 <Button type="button" variant="ghost" onClick={() => setCrop(null)}>
-                  {gt("Cancel")}
+                  {gt`Cancel`}
                 </Button>
                 <Button type="button" onClick={applyCrop}>
-                  {gt("Set avatar")}
+                  {gt`Set avatar`}
                 </Button>
               </div>
             </div>
@@ -375,7 +373,7 @@ export function BotAppearanceEditor({
                 void readImage(event.dataTransfer.files[0]);
               }}
             >
-              <p className="text-sm text-muted-foreground">{gt("Drag, drop, or paste an image")}</p>
+              <p className="text-sm text-muted-foreground">{gt`Drag, drop, or paste an image`}</p>
               <Button
                 type="button"
                 variant="secondary"
@@ -383,7 +381,7 @@ export function BotAppearanceEditor({
                 disabled={busy}
                 onClick={() => fileInput.current?.click()}
               >
-                {gt("Browse files")}
+                {gt`Browse files`}
               </Button>
               <input
                 ref={fileInput}
@@ -412,7 +410,7 @@ export function BotAppearanceEditor({
               onClose();
             }}
           >
-            {gt("Done")}
+            {gt`Done`}
           </Button>
         </DialogFooter>
       </DialogPopup>

@@ -20,7 +20,7 @@ export function ToolCallDiff({
   const { resolvedTheme } = useTheme();
   const patch = toolCallDiff(item);
   if (!patch)
-    return <p className="text-muted-foreground">{gt("No diff available for this tool call.")}</p>;
+    return <p className="text-muted-foreground">{gt`No diff available for this tool call.`}</p>;
   if (patch.kind === "unavailable") return <p className="text-muted-foreground">{patch.reason}</p>;
   const raw = (
     <pre className="p-2 font-mono text-xs whitespace-pre">
@@ -28,7 +28,7 @@ export function ToolCallDiff({
     </pre>
   );
   return (
-    <ToolCodeSurface label={gt("Diff for {file}", { file: item.fileName })}>
+    <ToolCodeSurface label={gt`Diff for ${{ file: item.fileName }}`}>
       <RenderErrorBoundary fallback={raw}>
         {patch.kind === "raw" ? (
           raw

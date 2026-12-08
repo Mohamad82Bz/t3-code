@@ -55,7 +55,7 @@ export function useDictation(input: HookInput, settings: ClientSettings, enabled
     setLevel(0);
     setState({
       phase: "error",
-      error: cause instanceof Error ? cause.message : gt("Qwen dictation failed."),
+      error: cause instanceof Error ? cause.message : gt`Qwen dictation failed.`,
       errorAction: "retry",
     });
   });

@@ -41,7 +41,7 @@ export function SettingsBotsRouteScreen() {
   const [target, setTarget] = useState<EnvironmentId | null>(null);
   const selected = servers.find(([id]) => id === target) ?? servers[0];
   return (
-    <SettingsScreen title={gt("Bots")}>
+    <SettingsScreen title={gt`Bots`}>
       <ScreenScrollView keyboardShouldPersistTaps="handled">
         <View className="gap-4 px-4 py-4">
           {servers.length > 1 ? (
@@ -60,7 +60,7 @@ export function SettingsBotsRouteScreen() {
             <EnvironmentBots key={selected[0]} environmentId={selected[0]} config={selected[1]} />
           ) : (
             <Text className="text-muted-foreground">
-              {gt("Connect to an environment that supports Bots.")}
+              {gt`Connect to an environment that supports Bots.`}
             </Text>
           )}
         </View>
@@ -109,7 +109,7 @@ function EnvironmentBots({
   if (!snapshot)
     return (
       <Text className="text-muted-foreground">
-        {AsyncResult.isFailure(result) ? gt("Could not load bots.") : gt("Loading bots…")}
+        {AsyncResult.isFailure(result) ? gt`Could not load bots.` : gt`Loading bots…`}
       </Text>
     );
   if (editing !== null && canEdit && snapshot.enabled)
@@ -126,9 +126,9 @@ function EnvironmentBots({
   return (
     <>
       <View className="flex-row items-center justify-between rounded-2xl bg-surface p-4">
-        <Text className="text-base font-semibold text-foreground">{gt("Enable Bots")}</Text>
+        <Text className="text-base font-semibold text-foreground">{gt`Enable Bots`}</Text>
         <Switch
-          accessibilityLabel={gt("Enable Bots")}
+          accessibilityLabel={gt`Enable Bots`}
           disabled={!canToggle}
           value={snapshot.enabled}
           onValueChange={(enabled) => {
@@ -140,7 +140,7 @@ function EnvironmentBots({
         <>
           <View className="flex-row gap-2">
             <Action
-              label={gt("Bot Creator")}
+              label={gt`Bot Creator`}
               disabled={
                 !canEdit ||
                 (!defaultModel &&
@@ -148,14 +148,10 @@ function EnvironmentBots({
               }
               onPress={() => void openCreator()}
             />
-            <Action
-              label={gt("Create bot")}
-              disabled={!canEdit}
-              onPress={() => setEditing("new")}
-            />
+            <Action label={gt`Create bot`} disabled={!canEdit} onPress={() => setEditing("new")} />
           </View>
           {bots.length === 0 ? (
-            <Text className="text-muted-foreground">{gt("No bots yet")}</Text>
+            <Text className="text-muted-foreground">{gt`No bots yet`}</Text>
           ) : (
             bots.map((bot, i) => (
               <View key={bot.threadId} className="gap-2 rounded-2xl bg-surface p-3">
@@ -164,15 +160,15 @@ function EnvironmentBots({
                   <Text className="flex-1 text-base font-semibold text-foreground">{bot.name}</Text>
                 </View>
                 <View className="flex-row flex-wrap gap-2">
-                  <Action label={gt("Open chat")} onPress={() => open(bot)} />
+                  <Action label={gt`Open chat`} onPress={() => open(bot)} />
                   <Action
-                    label={gt("Edit bot")}
+                    label={gt`Edit bot`}
                     disabled={!canEdit}
                     onPress={() => setEditing(bot)}
                   />
                   {i > 0 ? (
                     <Action
-                      label={gt("Move up")}
+                      label={gt`Move up`}
                       disabled={!canEdit}
                       onPress={() => {
                         void mutate({
@@ -188,7 +184,7 @@ function EnvironmentBots({
                   ) : null}
                   {i + 1 < bots.length ? (
                     <Action
-                      label={gt("Move down")}
+                      label={gt`Move down`}
                       disabled={!canEdit}
                       onPress={() => {
                         void mutate({
@@ -247,13 +243,13 @@ function EditBot({
       .then((response) => {
         if (response._tag === "Success") setAvatar({ ...response.value, color: avatar.color });
       })
-      .catch(() => Alert.alert(gt("Could not draw an avatar with this bot’s model.")))
+      .catch(() => Alert.alert(gt`Could not draw an avatar with this bot’s model.`))
       .finally(() => setDrawing(false));
   };
   const importAvatar = () => {
     const definition = decodeBotAvatarDefinition(avatarJson);
     if (!definition) {
-      Alert.alert(gt("That is not a valid Open Bot Avatar definition."));
+      Alert.alert(gt`That is not a valid Open Bot Avatar definition.`);
       return;
     }
     setAvatar({ shape: "object:" + definition.id, color: avatar.color, definition: avatarJson });
@@ -289,7 +285,7 @@ function EditBot({
       .then((result) => {
         if (result._tag === "Success") onClose();
       })
-      .catch(() => Alert.alert(gt("Could not load bots.")))
+      .catch(() => Alert.alert(gt`Could not load bots.`))
       .finally(() => setSaving(false));
   };
   const upload = () => {
@@ -297,14 +293,14 @@ function EditBot({
       .then((picture) => {
         if (picture) setAvatar({ ...avatar, picture });
       })
-      .catch(() => Alert.alert(gt("Could not load this image.")));
+      .catch(() => Alert.alert(gt`Could not load this image.`));
   };
   return (
     <View className="gap-4">
       <View className="flex-row items-center gap-3">
         <MobileBotAvatar appearance={avatar} size={56} />
         <Action
-          label={gt("Edit avatar")}
+          label={gt`Edit avatar`}
           selected={chooseAvatar}
           onPress={() => setChooseAvatar(!chooseAvatar)}
         />
@@ -349,11 +345,11 @@ function EditBot({
             ))}
           </View>
           <View className="flex-row gap-2">
-            <Action label={gt("Upload")} onPress={() => void upload()} />
-            <Action label={gt("Reset")} onPress={() => setAvatar(DEFAULT_BOT_APPEARANCE)} />
+            <Action label={gt`Upload`} onPress={() => void upload()} />
+            <Action label={gt`Reset`} onPress={() => setAvatar(DEFAULT_BOT_APPEARANCE)} />
           </View>
           <Field
-            label={gt("Custom color")}
+            label={gt`Custom color`}
             value={customColor}
             onChange={(value) => {
               setCustomColor(value);
@@ -362,27 +358,27 @@ function EditBot({
             maxLength={7}
           />
           <Field
-            label={gt("Avatar JSON")}
+            label={gt`Avatar JSON`}
             value={avatarJson}
             onChange={setAvatarJson}
             maxLength={16384}
             multiline
           />
           <Action
-            label={gt("Import an avatar")}
+            label={gt`Import an avatar`}
             disabled={!avatarJson.trim()}
             onPress={importAvatar}
           />
           {bot ? (
             <View className="gap-2">
               <Field
-                label={gt("Describe the new object")}
+                label={gt`Describe the new object`}
                 value={description}
                 onChange={setDescription}
                 maxLength={200}
               />
               <Action
-                label={drawing ? gt("Drawing…") : gt("Draw it")}
+                label={drawing ? gt`Drawing…` : gt`Draw it`}
                 disabled={drawing || !description.trim()}
                 onPress={() => void draw()}
               />
@@ -390,7 +386,7 @@ function EditBot({
           ) : null}
         </View>
       ) : null}
-      <Field label={gt("Name")} value={name} onChange={setName} maxLength={48} />
+      <Field label={gt`Name`} value={name} onChange={setName} maxLength={48} />
       {bot === null ? (
         <>
           <Action
@@ -399,7 +395,7 @@ function EditBot({
                 (option) =>
                   option.selection.model === selection?.model &&
                   option.selection.instanceId === selection?.instanceId,
-              )?.label ?? gt("Choose model")
+              )?.label ?? gt`Choose model`
             }
             onPress={() => setChooseModel(!chooseModel)}
           />
@@ -420,32 +416,28 @@ function EditBot({
         </>
       ) : null}
       <Field
-        label={gt("Instructions")}
+        label={gt`Instructions`}
         value={instructions}
         onChange={setInstructions}
         maxLength={2000}
         multiline
       />
-      <Field label={gt("Memory")} value={memory} onChange={setMemory} maxLength={6000} multiline />
+      <Field label={gt`Memory`} value={memory} onChange={setMemory} maxLength={6000} multiline />
       <Field
-        label={gt("Claude auto-compact window")}
+        label={gt`Claude auto-compact window`}
         value={compact}
         onChange={setCompact}
         maxLength={7}
         numeric
       />
       <View className="flex-row items-center justify-between">
-        <Text className="text-sm text-foreground">{gt("Pin to launcher")}</Text>
-        <Switch
-          value={pinned}
-          onValueChange={setPinned}
-          accessibilityLabel={gt("Pin to launcher")}
-        />
+        <Text className="text-sm text-foreground">{gt`Pin to launcher`}</Text>
+        <Switch value={pinned} onValueChange={setPinned} accessibilityLabel={gt`Pin to launcher`} />
       </View>
       <View className="flex-row gap-2">
-        <Action label={gt("Cancel")} disabled={saving} onPress={onClose} />
+        <Action label={gt`Cancel`} disabled={saving} onPress={onClose} />
         <Action
-          label={gt("Save changes")}
+          label={gt`Save changes`}
           disabled={!valid || saving}
           selected
           onPress={() => void save()}
@@ -453,13 +445,13 @@ function EditBot({
       </View>
       {bot ? (
         <Action
-          label={gt("Remove bot, keep chat")}
+          label={gt`Remove bot, keep chat`}
           disabled={saving}
           onPress={() =>
-            Alert.alert(gt("Remove bot, keep chat"), undefined, [
-              { text: gt("Cancel"), style: "cancel" },
+            Alert.alert(gt`Remove bot, keep chat`, undefined, [
+              { text: gt`Cancel`, style: "cancel" },
               {
-                text: gt("Remove"),
+                text: gt`Remove`,
                 style: "destructive",
                 onPress: () => {
                   void mutate({
