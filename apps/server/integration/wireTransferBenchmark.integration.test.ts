@@ -1,7 +1,7 @@
 import * as BotService from "../src/bots/BotService.ts";
 import * as SessionCostService from "../src/usage/SessionCostService.ts";
 import * as ThreadPresence from "../src/orchestration-v2/ThreadPresence.ts";
-// @effect-diagnostics nodeBuiltinImport:off - Measures real local HTTP, SSE, and WebSocket sockets.
+// oxlint-disable effecttsgo/node-builtin-import -- Measures real local HTTP, SSE, and WebSocket sockets.
 import * as NodeHttp from "node:http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpPlatform from "@effect/platform-node/NodeHttpPlatform";

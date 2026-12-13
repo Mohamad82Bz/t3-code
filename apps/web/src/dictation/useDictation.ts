@@ -1,7 +1,6 @@
 import { useGT } from "gt-react";
 import {
   resolveTranscriptCommit,
-  VOICE_RECORDING_LIMIT_SECONDS,
   voiceInputBlocksSubmission,
   type VoiceInputState,
 } from "@t3tools/client-runtime/voice-input";
@@ -28,7 +27,9 @@ type Session = {
 
 export function useDictation(input: HookInput, settings: ClientSettings, enabled: boolean) {
   const gt = useGT();
-  const [state, setState] = useState<VoiceInputState>(IDLE);
+  const [state, setState] = useState<
+    VoiceInputState & { draftHadText?: boolean; recordingStartedAt?: number }
+  >(IDLE);
   const [level, setLevel] = useState(0);
   const sessionRef = useRef<Session | null>(null);
   const current = useRef({ input, settings, enabled });
@@ -119,7 +120,6 @@ export function useDictation(input: HookInput, settings: ClientSettings, enabled
           onLevel: (value) => {
             if (isCurrent(session)) setLevel(value);
           },
-          onDurationLimit: () => void stop(),
           onError: (message) => fail(session, new Error(message)),
         },
         async ({ signal }) => {
@@ -138,19 +138,26 @@ export function useDictation(input: HookInput, settings: ClientSettings, enabled
       ),
     };
     sessionRef.current = session;
+    const draftHadText = draft.readDraft().text.trim().length > 0;
     setLevel(0);
-    setState({ phase: "preparing", error: null, errorAction: null });
+    setState({ phase: "preparing", error: null, errorAction: null, draftHadText });
     session.starting = (async () => {
       try {
         await session.capture.transcriber.prepare({ signal: abort.signal });
         abort.signal.throwIfAborted();
-        await session.capture.recorder.prepareToRecordAsync(abort.signal);
+        await session.capture.recorder.prepareToRecordAsync();
         if (!isCurrent(session)) {
           release(session);
           return;
         }
-        session.capture.recorder.record({ forDuration: VOICE_RECORDING_LIMIT_SECONDS });
-        setState({ phase: "recording", error: null, errorAction: null });
+        session.capture.recorder.record();
+        setState({
+          phase: "recording",
+          error: null,
+          errorAction: null,
+          draftHadText,
+          recordingStartedAt: Date.now(),
+        });
       } catch (cause) {
         fail(session, cause);
       }
@@ -168,6 +175,16 @@ export function useDictation(input: HookInput, settings: ClientSettings, enabled
     session.submit = submit;
     void stop();
   });
+  const bindRecording = useStableCallback(() => {
+    const session = sessionRef.current;
+    const stillBound = () => session !== null && session === sessionRef.current;
+    return {
+      stop: () => (stillBound() ? stop() : Promise.resolve()),
+      cancel: () => {
+        if (stillBound()) cancel();
+      },
+    };
+  });
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- abandons microphone capture when the editor owner or selected transcription backend changes
   useEffect(() => {
@@ -183,6 +200,8 @@ export function useDictation(input: HookInput, settings: ClientSettings, enabled
       typeof AudioWorkletNode !== "undefined",
     state,
     level,
+    recordingStartedAt: state.recordingStartedAt ?? null,
+    draftHadText: state.draftHadText ?? false,
     preview: null,
     preparing: state.phase === "preparing",
     blocksSubmission: voiceInputBlocksSubmission(state),
@@ -191,6 +210,7 @@ export function useDictation(input: HookInput, settings: ClientSettings, enabled
       !(state.phase === "recording" && settings.dictationLiveMode),
     start,
     stop,
+    bindRecording,
     cancel,
     submitAfterDictation,
     skipPostProcessing: () => undefined,

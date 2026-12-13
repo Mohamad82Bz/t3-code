@@ -1,5 +1,5 @@
-// @effect-diagnostics globalTimers:off -- The child-process shutdown watchdog runs outside an Effect fiber.
-// @effect-diagnostics nodeBuiltinImport:off -- This desktop-only helper owns a Node child process.
+// oxlint-disable effecttsgo/global-timers -- The child-process shutdown watchdog runs outside an Effect fiber.
+// oxlint-disable effecttsgo/node-builtin-import -- This desktop-only helper owns a Node child process.
 import * as NodeChildProcess from "node:child_process";
 
 import type { KeybindingShortcut } from "@t3tools/contracts";

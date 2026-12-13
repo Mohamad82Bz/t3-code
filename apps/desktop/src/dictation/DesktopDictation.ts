@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Dictation reads a local user-owned token file.
+// oxlint-disable effecttsgo/node-builtin-import -- Dictation reads a local user-owned token file.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import {

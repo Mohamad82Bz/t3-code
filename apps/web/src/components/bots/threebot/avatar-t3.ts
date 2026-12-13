@@ -56,7 +56,7 @@ const TWINKLES = [
   [174, 27, 3.8],
   [197, 76, 3.2],
   [29, 92, 3],
-];
+] as const;
 
 const CALM = {
   speed: 1,
@@ -367,11 +367,13 @@ export function decorateT3Avatar(svg: SVGSVGElement, { body, eyes }: CharacterPa
 
   // The comet lives in the sky behind every cloud, so nothing crosses the valley.
   const cometLayer = node("g", { "data-layer": "comet" }, scene);
-  const trails = [
-    [0.8, 0.28, 18],
-    [1.5, 0.42, 11],
-    [2.4, 0.75, 5],
-  ].map(([width, opacity, length]) => ({
+  const trails = (
+    [
+      [0.8, 0.28, 18],
+      [1.5, 0.42, 11],
+      [2.4, 0.75, 5],
+    ] as const
+  ).map(([width, opacity, length]) => ({
     el: node(
       "polyline",
       {

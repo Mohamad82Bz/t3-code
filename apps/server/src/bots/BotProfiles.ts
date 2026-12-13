@@ -48,7 +48,12 @@ const make = Effect.gen(function* () {
         ? yield* decodeBotsFile(yield* fs.readFileString(filePath))
         : { enabled: false, bots: [] };
       return yield* SubscriptionRef.make<BotsSnapshot>(snapshot);
-    }).pipe(Effect.mapError(() => new BotOperationError({ reason: "read" }))),
+    }).pipe(
+      Effect.tapError((cause) =>
+        Effect.logDebug("Could not load bot profiles", { errorTag: cause._tag }),
+      ),
+      Effect.mapError(() => new BotOperationError({ reason: "read" })),
+    ),
   );
 
   const save = Effect.fn("BotProfiles.save")(
@@ -60,7 +65,13 @@ const make = Effect.gen(function* () {
       );
       yield* SubscriptionRef.set(ref, next);
     },
-    Effect.mapError(() => new BotOperationError({ reason: "write" })),
+    (effect) =>
+      effect.pipe(
+        Effect.tapError((cause) =>
+          Effect.logDebug("Could not save bot profiles", { errorTag: cause._tag }),
+        ),
+        Effect.mapError(() => new BotOperationError({ reason: "write" })),
+      ),
   );
 
   const getActive = Effect.fn("BotProfiles.getActive")(function* (threadId: ThreadId) {

@@ -120,10 +120,13 @@ const make = Effect.gen(function* () {
         creationSource: "web",
       });
     },
-    Effect.tapError((cause) =>
-      Effect.logWarning("Bot project or thread provisioning failed", cause),
-    ),
-    Effect.mapError(() => new BotOperationError({ reason: "provision" })),
+    (effect) =>
+      effect.pipe(
+        Effect.tapError((cause) =>
+          Effect.logWarning("Bot project or thread provisioning failed", { errorTag: cause._tag }),
+        ),
+        Effect.mapError(() => new BotOperationError({ reason: "provision" })),
+      ),
   );
 
   const mutate = Effect.fn("BotService.mutate")(function* (input: BotMutation) {

@@ -910,6 +910,9 @@ export const makeCliproxyApi = Effect.gen(function* () {
             Effect.flatMap(HttpClientResponse.filterStatusOk),
             Effect.flatMap((response) => response.json),
             Effect.timeout("90 seconds"),
+            Effect.tapError((cause) =>
+              Effect.logDebug("Quota-start inference request failed", { errorTag: cause._tag }),
+            ),
             Effect.mapError(
               () =>
                 new UsageLimitSourceError({
