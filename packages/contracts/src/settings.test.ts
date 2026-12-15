@@ -9,7 +9,6 @@ import {
   ProviderInstanceId,
 } from "./providerInstance.ts";
 import {
-  ClientSettingsPatch,
   ClientSettingsSchema,
   ClaudeSettings,
   DEFAULT_SERVER_SETTINGS,
@@ -22,7 +21,6 @@ import {
   withIdleCompaction,
 } from "./settings.ts";
 
-const decodeClientSettingsPatch = Schema.decodeUnknownSync(ClientSettingsPatch);
 const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
 const encodeClientSettings = Schema.encodeSync(ClientSettingsSchema);
 const decodeServerSettings = Schema.decodeUnknownSync(ServerSettings);
@@ -174,7 +172,7 @@ describe("resolveIdleCompaction", () => {
 });
 
 describe("ClientSettings dictation", () => {
-  it("provides the personal Qwen defaults and validates patches", () => {
+  it("provides the personal Qwen defaults and validates settings", () => {
     expect(decodeClientSettings({})).toMatchObject({
       dictationEnabled: true,
       dictationShortcut: "ctrl+shift+d",
@@ -184,11 +182,11 @@ describe("ClientSettings dictation", () => {
       dictationLanguage: "English",
       dictationContext: "",
     });
-    expect(decodeClientSettingsPatch({ dictationActivationMode: "hold" })).toEqual({
-      dictationActivationMode: "hold",
-    });
-    expect(() => decodeClientSettingsPatch({ dictationContext: "x".repeat(1001) })).toThrow();
-    expect(() => decodeClientSettingsPatch({ dictationLanguage: "French" })).toThrow();
+    expect(decodeClientSettings({ dictationActivationMode: "hold" }).dictationActivationMode).toBe(
+      "hold",
+    );
+    expect(() => decodeClientSettings({ dictationContext: "x".repeat(1001) })).toThrow();
+    expect(() => decodeClientSettings({ dictationLanguage: "French" })).toThrow();
   });
 });
 
@@ -362,16 +360,12 @@ describe("ClientSettings assistant message opacity", () => {
 
   it.each([39, 101, 80.5])("rejects invalid opacity: %s", (value) => {
     expect(() => decodeClientSettings({ assistantMessageOpacity: value })).toThrow();
-    expect(() => decodeClientSettingsPatch({ assistantMessageOpacity: value })).toThrow();
   });
 
   it.each([40, 80, 100])("accepts and preserves opacity: %s", (value) => {
     expect(decodeClientSettings({ assistantMessageOpacity: value }).assistantMessageOpacity).toBe(
       value,
     );
-    expect(decodeClientSettingsPatch({ assistantMessageOpacity: value })).toEqual({
-      assistantMessageOpacity: value,
-    });
   });
 });
 

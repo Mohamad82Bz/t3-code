@@ -1,4 +1,5 @@
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
   resolveTranscriptCommit,
   voiceInputBlocksSubmission,
@@ -27,6 +28,7 @@ type Session = {
 
 export function useDictation(input: HookInput, settings: ClientSettings, enabled: boolean) {
   const gt = useGT();
+  const m = useMessages();
   const [state, setState] = useState<
     VoiceInputState & { draftHadText?: boolean; recordingStartedAt?: number }
   >(IDLE);
@@ -56,7 +58,7 @@ export function useDictation(input: HookInput, settings: ClientSettings, enabled
     setLevel(0);
     setState({
       phase: "error",
-      error: cause instanceof Error ? cause.message : gt`Qwen dictation failed.`,
+      error: errorDisplayMessage(cause, m) ?? gt`Qwen dictation failed.`,
       errorAction: "retry",
     });
   });
@@ -120,7 +122,7 @@ export function useDictation(input: HookInput, settings: ClientSettings, enabled
           onLevel: (value) => {
             if (isCurrent(session)) setLevel(value);
           },
-          onError: (message) => fail(session, new Error(message)),
+          onError: (failure) => fail(session, failure),
         },
         async ({ signal }) => {
           const config = await bridge.getDictationSessionConfig();
