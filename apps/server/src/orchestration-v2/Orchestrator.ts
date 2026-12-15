@@ -113,6 +113,12 @@ import { userFacingDispatchErrorMessage } from "./UserFacingErrors.ts";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import { withoutParentSpan } from "../serverActivation.ts";
 import { recordThreadOpen } from "@t3tools/shared/paletteSearch";
+import {
+  isAttachmentOnlyBootstrapPrompt,
+  replaceComposerContextReferences,
+} from "@t3tools/shared/composerContextReferences";
+import { voiceMessageDuration } from "@t3tools/shared/speech";
+import { pendingThreadTitleGenerationEffect } from "./EffectOutbox.ts";
 import { isSlashCommand } from "@t3tools/shared/composerTrigger";
 import {
   backgroundWorkHoldsCompletion,
@@ -846,21 +852,6 @@ const decodeUserInputAnswers = Schema.decodeUnknownEffect(
     ]),
   ),
 );
-
-function pendingThreadTitleGenerationEffect(
-  commandId: CommandId,
-  threadId: ThreadId,
-  kind:
-    | { readonly type: "initial"; readonly messageId: MessageId }
-    | { readonly type: "regenerate" },
-): PendingOrchestrationEffectV2 {
-  return {
-    id: `effect:${commandId}:thread-title.generate`,
-    commandId,
-    threadId,
-    request: { type: "thread-title.generate", kind },
-  };
-}
 
 // Clients seed a new thread with its first message, and empty threads start as "New thread" or
 // an agent's placeholder. Any other title on a thread without messages was chosen on purpose.
@@ -8483,10 +8474,21 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           (yield* onlyMaintenanceHistory)))
     ) {
       const now = yield* DateTime.now;
+      const waitForAssistant =
+        command.attachments.length > 0 &&
+        command.attachments.every((file) => voiceMessageDuration(file) !== null) &&
+        (isAttachmentOnlyBootstrapPrompt(command.text) ||
+          replaceComposerContextReferences(command.text.replace(/^Ultrathink:\s*/i, ""), (ref) =>
+            ref.kind === "file" ? "" : ref.label,
+          ).trim() === "");
       const thread: OrchestrationV2AppThread = {
         ...projection.thread,
         title: command.titleSeed ?? projection.thread.title,
-        titleRegeneration: { requestId: command.commandId, startedAt: now },
+        titleRegeneration: {
+          requestId: command.commandId,
+          startedAt: now,
+          ...(waitForAssistant ? { waitForAssistant: true } : {}),
+        },
         updatedAt: now,
       };
       const event = yield* emit(
@@ -8499,13 +8501,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         occurredAt: now,
         payload: thread,
       });
-      yield* Ref.update(effects, (existing) => [
-        ...existing,
-        pendingThreadTitleGenerationEffect(command.commandId, command.threadId, {
-          type: "initial",
-          messageId: command.messageId,
-        }),
-      ]);
+      if (!waitForAssistant)
+        yield* Ref.update(effects, (existing) => [
+          ...existing,
+          pendingThreadTitleGenerationEffect(command.commandId, command.threadId, {
+            type: "initial",
+            messageId: command.messageId,
+          }),
+        ]);
       projection = applyToProjection(projection, event);
     }
     let modelSelection = command.modelSelection ?? projection.thread.modelSelection;

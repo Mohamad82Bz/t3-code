@@ -199,6 +199,21 @@ export interface OrchestrationEffectV2 {
   readonly lastError: string | null;
 }
 
+export function pendingThreadTitleGenerationEffect(
+  commandId: CommandId,
+  threadId: ThreadId,
+  kind:
+    | { readonly type: "initial"; readonly messageId: MessageId }
+    | { readonly type: "regenerate" },
+): PendingOrchestrationEffectV2 {
+  return {
+    id: `effect:${commandId}:thread-title.generate`,
+    commandId,
+    threadId,
+    request: { type: "thread-title.generate", kind },
+  };
+}
+
 export interface PendingOrchestrationEffectV2 {
   readonly id: string;
   readonly commandId: CommandId;

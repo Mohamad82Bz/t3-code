@@ -132,6 +132,7 @@ function dispatchUserMessage(input: {
   readonly command: string;
   readonly threadId: ThreadId;
   readonly text: string;
+  readonly titleSeed?: string;
   readonly attachments?: ReadonlyArray<ChatAttachment>;
 }) {
   return Effect.gen(function* () {
@@ -142,6 +143,7 @@ function dispatchUserMessage(input: {
       threadId: input.threadId,
       messageId: MessageId.make(`${input.command}:message`),
       text: input.text,
+      ...(input.titleSeed ? { titleSeed: input.titleSeed } : {}),
       attachments: input.attachments ?? [],
       modelSelection,
       dispatchMode: { type: "defer_start" },
@@ -303,6 +305,82 @@ function forkSeededSource(prefix: string, sideChat = false, rollbackPriorRun = t
 }
 
 describe("ThreadTitleRegenerationService", () => {
+  it.effect(
+    "titles a voice-only thread from the first finished assistant message before the turn ends",
+    () =>
+      Effect.gen(function* () {
+        const harness = makeHarness();
+        yield* Effect.gen(function* () {
+          const sink = yield* EventSink.EventSinkV2;
+          const outbox = yield* EffectOutbox.EffectOutboxV2;
+          const titles = yield* ThreadTitleRegeneration.ThreadTitleRegenerationService;
+          const threadId = yield* createThread({ command: "create-voice", thread: "voice" });
+          const requestId = CommandId.make("voice-request");
+          yield* dispatchUserMessage({
+            command: requestId,
+            threadId,
+            titleSeed: "Seed title",
+            text: "[Voice](t3-context://v1/file/file_1234)",
+            attachments: [
+              {
+                type: "file",
+                id: "voice-wav",
+                name: "recording-1700000000000.wav",
+                mimeType: "audio/wav",
+                sizeBytes: 32044,
+              },
+            ],
+          });
+          const now = yield* DateTime.now;
+          const reply = (id: string, text: string, streaming = false) =>
+            sink.write({
+              events: [
+                {
+                  id: EventId.make(id + String(streaming)),
+                  type: "message.updated",
+                  threadId,
+                  occurredAt: now,
+                  payload: {
+                    id: MessageId.make(id),
+                    threadId,
+                    runId: null,
+                    nodeId: null,
+                    createdBy: "agent",
+                    creationSource: "server",
+                    role: "assistant",
+                    text,
+                    attachments: [],
+                    streaming,
+                    createdAt: now,
+                    updatedAt: now,
+                  },
+                },
+              ],
+            });
+          const requests = outbox
+            .listByCommandId(requestId)
+            .pipe(
+              Effect.map((items) =>
+                items.filter((item) => item.request.type === "thread-title.generate"),
+              ),
+            );
+          yield* reply("progress", "I will", true);
+          assert.equal((yield* requests).length, 0);
+          yield* reply("progress", "I will check the installer checksum.");
+          yield* reply("later", "Checking the build logs.");
+          const kind = { type: "initial", messageId: MessageId.make("progress") } as const;
+          assert.deepEqual(
+            (yield* requests).map((item) => item.request),
+            [{ type: "thread-title.generate", kind }],
+          );
+          yield* titles.execute({ threadId, requestId, kind });
+          const call = harness.generateThreadTitle.mock.calls[0]?.[0];
+          assert.equal(call?.message, "I will check the installer checksum.");
+          assert.deepEqual(call?.attachments, []);
+        }).pipe(Effect.provide(harness.layer));
+      }),
+  );
+
   it.effect("keeps a title set before the first message unless it is a placeholder", () =>
     Effect.gen(function* () {
       const seed = "work on this and pr to dev";

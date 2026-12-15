@@ -666,6 +666,7 @@ export const OrchestrationV2AppThread = Schema.Struct({
   titleRegeneration: Schema.optional(
     Schema.NullOr(
       Schema.Struct({
+        waitForAssistant: Schema.optional(Schema.Boolean),
         requestId: CommandId,
         startedAt: Schema.DateTimeUtc,
       }),
@@ -3097,6 +3098,7 @@ export const OrchestrationV2AppThreadJson = OrchestrationV2AppThread.mapFields((
   titleRegeneration: Schema.optional(
     Schema.NullOr(
       Schema.Struct({
+        waitForAssistant: Schema.optional(Schema.Boolean),
         requestId: CommandId,
         startedAt: Schema.DateTimeUtcFromString,
       }),
