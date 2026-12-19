@@ -54,7 +54,8 @@ import { primaryServerKeybindingsAtom, serverEnvironment } from "../../state/ser
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { isModelPickerOpen } from "../../modelPickerVisibility";
 import { shortcutLabelForCommand } from "../../keybindings";
-import { useUsage, type EnvironmentUsageStatus } from "../../state/usage";
+import type { EnvironmentUsageStatus } from "@t3tools/client-runtime/state/usage-selection";
+import { useUsage } from "../../state/usage";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
   enumerateDays,
@@ -1184,7 +1185,7 @@ function UsageTimeBreakdownRow({
 function UsageHourSessions({ hour }: { readonly hour: HourlyTotals }) {
   const gt = useGT();
   const locale = useLocale();
-  const { projectByKey } = useProjectLookups();
+  const { projectByKey, projectIconFallbacksByKey } = useProjectLookups();
   const costs = hourlySessionDisplayCosts(hour);
   if (hour.sessions.length === 0) {
     return (
@@ -1227,6 +1228,12 @@ function UsageHourSessions({ hour }: { readonly hour: HourlyTotals }) {
                     <span className="text-foreground wrap-anywhere whitespace-normal">{title}</span>
                   )}
                   <ThreadCommandSubtitle
+                    projectIconFallbacks={
+                      thread
+                        ? (projectIconFallbacksByKey.get(`${environmentId}:${thread.projectId}`) ??
+                          [])
+                        : []
+                    }
                     project={project}
                     projectTitle={thread?.projectTitle ?? providerLabel(provider)}
                     branch={thread?.branch ?? null}

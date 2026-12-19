@@ -590,27 +590,10 @@ it.effect("the reset fallback refreshes its hub, and a stalled hub cannot hold t
     let refresh: Effect.Effect<void> = Effect.sync(() => {
       current = [roomLeft];
     });
-    const lookup = UsageLimitSources.UsageLimitResetFallback.pipe(
-      Effect.flatMap((fallback) =>
-        fallback.resetAt(ProviderDriverKind.make("claudeAgent"), "http://hub.test", null),
-      ),
-      Effect.provide(
-        UsageLimitSources.layerResetFallback.pipe(
-          Layer.provide(
-            Layer.succeed(
-              UsageLimitSources.UsageLimitSources,
-              UsageLimitSources.UsageLimitSources.of({
-                current: Effect.sync(() => current),
-                refresh: Effect.suspend(() => refresh),
-                streamChanges: Stream.empty,
-                consumeResetCredit: () => Effect.die("unused"),
-                accountAction: () => Effect.die("unused"),
-              }),
-            ),
-          ),
-        ),
-      ),
-    );
+    const lookup = UsageLimitSources.makeResetFallback({
+      current: Effect.sync(() => current),
+      refresh: Effect.suspend(() => refresh),
+    }).resetAt(ProviderDriverKind.make("claudeAgent"), "http://hub.test", null);
     // The last poll saw room; the account was spent after it.
     expect(yield* lookup).toBe(at(2));
     current = [cached];
