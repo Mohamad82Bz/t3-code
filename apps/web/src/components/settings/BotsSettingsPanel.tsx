@@ -45,6 +45,15 @@ import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import { useScopedModelDisabledReason } from "./useScopedModelAvailability";
 
+async function runWhileBusy(setBusy: (busy: boolean) => void, action: () => Promise<void>) {
+  setBusy(true);
+  try {
+    await action();
+  } finally {
+    setBusy(false);
+  }
+}
+
 export function BotsSettingsPanel() {
   const { environment } = useSettingsScope();
   return (
@@ -73,8 +82,7 @@ function EnvironmentBots({ environment }: { environment: EnvironmentPresentation
   const [openingCreator, setOpeningCreator] = useState(false);
   const openCreator = async () => {
     if (!creatorModel || openingCreator) return;
-    setOpeningCreator(true);
-    try {
+    await runWhileBusy(setOpeningCreator, async () => {
       const result = await creator({
         environmentId,
         input: { type: "open-creator", modelSelection: creatorModel },
@@ -85,9 +93,7 @@ function EnvironmentBots({ environment }: { environment: EnvironmentPresentation
           params: buildThreadRouteParams(scopeThreadRef(environmentId, result.value.threadId)),
         });
       }
-    } finally {
-      setOpeningCreator(false);
-    }
+    });
   };
   const result = useAtomValue(botsSnapshotAtom(environmentId));
   const snapshot = AsyncResult.getOrElse(result, () => null);
@@ -98,12 +104,9 @@ function EnvironmentBots({ environment }: { environment: EnvironmentPresentation
   const [editing, setEditing] = useState<"new" | BotProfile | null>(null);
   const pinned = snapshot?.bots.filter((bot) => bot.pinned).slice(0, 6) ?? [];
   const changeEnabled = async (enabled: boolean) => {
-    setToggling(true);
-    try {
+    await runWhileBusy(setToggling, async () => {
       await toggle({ environmentId, input: { enabled } });
-    } finally {
-      setToggling(false);
-    }
+    });
   };
   return (
     <>
@@ -280,8 +283,7 @@ function BotProfileEditor({
       (bot === null && (modelSelection === null || modelUnavailable))
     )
       return;
-    setBusy(true);
-    try {
+    await runWhileBusy(setBusy, async () => {
       const profileFields = {
         name: trimmed,
         accent: bot?.accent ?? "sky",
@@ -299,22 +301,17 @@ function BotProfileEditor({
             : { type: "create", id, modelSelection: modelSelection!, ...profileFields },
       });
       if (result._tag === "Success") onClose();
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   const remove = async () => {
     if (bot === null || busy) return;
-    setBusy(true);
-    try {
+    await runWhileBusy(setBusy, async () => {
       const result = await mutate({
         environmentId,
         input: { type: "remove", threadId: bot.threadId },
       });
       if (result._tag === "Success") onClose();
-    } finally {
-      setBusy(false);
-    }
+    });
   };
   return (
     <>

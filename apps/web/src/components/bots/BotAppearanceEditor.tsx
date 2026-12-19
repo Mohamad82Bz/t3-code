@@ -18,6 +18,22 @@ interface Crop {
   y: number;
 }
 
+async function decodeAvatarImage(file: File) {
+  if (file.size > 25 * 1024 * 1024 || !/^image\/(png|jpeg|webp|gif)$/.test(file.type))
+    throw Error();
+  const data = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => (typeof reader.result === "string" ? resolve(reader.result) : reject());
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+  const image = new Image();
+  image.src = data;
+  await image.decode();
+  if (!image.naturalWidth || image.naturalWidth * image.naturalHeight > 40_000_000) throw Error();
+  return image;
+}
+
 export function BotAppearanceEditor({
   value,
   onChange,
@@ -46,29 +62,16 @@ export function BotAppearanceEditor({
     setError("");
     setBusy(true);
     try {
-      if (file.size > 25 * 1024 * 1024 || !/^image\/(png|jpeg|webp|gif)$/.test(file.type))
-        throw Error();
-      const data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () =>
-          typeof reader.result === "string" ? resolve(reader.result) : reject();
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-      const image = new Image();
-      image.src = data;
-      await image.decode();
-      if (!image.naturalWidth || image.naturalWidth * image.naturalHeight > 40_000_000)
-        throw Error();
+      const image = await decodeAvatarImage(file);
       setCrop({ image, zoom: 1, x: 0, y: 0 });
       setTab("image");
     } catch {
       setError(gt`Choose a PNG, JPEG, WebP, or GIF under 25 MB.`);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
-  const move = (current: Crop, x: number, y: number, zoom = current.zoom) => {
+  const move = (current: Crop, x: number, y: number, nextZoom?: number) => {
+    const zoom = nextZoom ?? current.zoom;
     const min = Math.min(current.image.naturalWidth, current.image.naturalHeight);
     const maxX = ((current.image.naturalWidth * zoom) / min - 1) / 2;
     const maxY = ((current.image.naturalHeight * zoom) / min - 1) / 2;
@@ -121,9 +124,8 @@ export function BotAppearanceEditor({
       else setError(gt`The model did not produce a valid avatar.`);
     } catch {
       setError(gt`Could not draw an avatar with this bot’s model.`);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   };
   return (
     <Dialog
