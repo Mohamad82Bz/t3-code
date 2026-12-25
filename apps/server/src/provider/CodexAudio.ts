@@ -1,3 +1,5 @@
+import type { ChatAttachment, ServerProviderModel } from "@t3tools/contracts";
+import { attachmentFileExtension, resolveAttachmentPath } from "../attachmentStore.ts";
 import { hasWavHeader } from "@t3tools/provider-core/server/attachmentPrompt";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
@@ -6,7 +8,7 @@ import * as Option from "effect/Option";
 import { mp3FrameAt } from "../speech/synthesisTimings.ts";
 
 // Codex chooses the audio MIME type from the saved path, even for files with no declared type.
-export const codexAudioExtensions = new Set([".wav", ".mp3", ".m4a", ".ogg", ".webm"]);
+const codexAudioExtensions = new Set([".wav", ".mp3", ".m4a", ".ogg", ".webm"]);
 
 function isOggAudio(bytes: Buffer) {
   if (bytes.length < 28 || bytes.toString("latin1", 0, 6) !== "OggS\x00\x02") return false;
@@ -113,7 +115,7 @@ function isAudioWebm(bytes: Buffer) {
   return false;
 }
 
-export const isCodexAudio = Effect.fn("CodexAudio.isCodexAudio")(function* (
+const isCodexAudio = Effect.fn("CodexAudio.isCodexAudio")(function* (
   file: FileSystem.File,
   extension: string,
   size: number,
@@ -142,4 +144,54 @@ export const isCodexAudio = Effect.fn("CodexAudio.isCodexAudio")(function* (
     default:
       return false;
   }
+});
+
+// A queued message can outlive the original file size.
+const nativeAudioBytes = Effect.fn("CodexAudio.nativeAudioBytes")(
+  function* (fileSystem: FileSystem.FileSystem, path: string, extension: string) {
+    const file = yield* fileSystem.open(path);
+    const size = Number((yield* file.stat).size);
+    return (yield* isCodexAudio(file, extension, size)) ? size : 0;
+  },
+  Effect.scoped,
+  Effect.orElseSucceed(() => 0),
+);
+
+export const codexAudioPaths = Effect.fn("CodexAudio.paths")(function* (input: {
+  readonly attachments: ReadonlyArray<ChatAttachment>;
+  readonly attachmentsDir: string;
+  readonly fileSystem: FileSystem.FileSystem;
+  readonly model: string;
+  readonly models: Effect.Effect<ReadonlyArray<ServerProviderModel>> | undefined;
+}) {
+  const paths = new Map<ChatAttachment, string>();
+  let total = 0;
+  let checked = false;
+  for (const attachment of input.attachments) {
+    if (attachment.type !== "file") continue;
+    const extension = attachmentFileExtension(attachment.name);
+    if (!codexAudioExtensions.has(extension)) continue;
+    if (!checked) {
+      if (
+        !input.models ||
+        !(yield* input.models).some(
+          (model) => model.slug === input.model && model.supportsAudioInput,
+        )
+      )
+        return paths;
+      checked = true;
+    }
+    const path = resolveAttachmentPath({ attachmentsDir: input.attachmentsDir, attachment });
+    if (!path) continue;
+    const size = yield* nativeAudioBytes(input.fileSystem, path, extension);
+    if (!size) continue;
+    total += size;
+    // Codex limits each local audio file to 50 MiB. Bound the whole request to that budget.
+    if (total > 50 * 1024 * 1024) {
+      paths.clear();
+      break;
+    }
+    paths.set(attachment, path);
+  }
+  return paths;
 });

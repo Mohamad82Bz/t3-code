@@ -138,18 +138,14 @@ import * as Stream from "effect/Stream";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import {
-  attachmentFileExtension,
-  resolveAttachmentPath,
-  resolveAttachmentPathById,
-} from "../../attachmentStore.ts";
+import { resolveAttachmentPath, resolveAttachmentPathById } from "../../attachmentStore.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
 import * as WindowsProcessEnvironment from "../../process/windowsProcessEnvironment.ts";
 import { getCodexServiceTierOptionValue } from "../../codexModelOptions.ts";
 import { ServerConfig } from "../../config.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
-import { codexAudioExtensions, isCodexAudio } from "../../provider/CodexAudio.ts";
+import { codexAudioPaths } from "../../provider/CodexAudio.ts";
 import { buildCodexAdditionalContext } from "../../provider/CodexDeveloperInstructions.ts";
 import {
   describeMcpElicitation,
@@ -4633,17 +4629,6 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           } satisfies CodexSchema.V2TurnStartParams__UserInput;
         });
 
-        // A queued message can outlive the original file size.
-        const nativeAudioBytes = Effect.fn("CodexAdapter.nativeAudioBytes")(
-          function* (path: string, extension: string) {
-            const file = yield* fileSystem.open(path);
-            const size = Number((yield* file.stat).size);
-            return (yield* isCodexAudio(file, extension, size)) ? size : 0;
-          },
-          Effect.scoped,
-          Effect.orElseSucceed(() => 0),
-        );
-
         const toCodexInput = Effect.fn("CodexAdapter.toCodexInput")(function* (
           message: ProviderAdapter.ProviderAdapterTurnMessage,
           model: string,
@@ -4665,36 +4650,20 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               text,
             });
           }
-          let sendAudio: boolean | undefined;
-          let audioBytes = 0;
+          const audio = yield* codexAudioPaths({
+            attachments: message.attachments,
+            attachmentsDir: serverConfig.attachmentsDir,
+            fileSystem,
+            model,
+            models: adapterOptions.resolveRuntime === undefined ? adapterOptions.models : undefined,
+          });
           for (const attachment of message.attachments) {
             if (isProviderNativeImageAttachment(attachment)) {
               inputItems.push(yield* resolveCodexAttachment(attachment));
               continue;
             }
-            if (attachment.type !== "file") continue;
-            const extension = attachmentFileExtension(attachment.name);
-            if (!codexAudioExtensions.has(extension)) continue;
-            sendAudio ??=
-              adapterOptions.resolveRuntime === undefined &&
-              adapterOptions.models !== undefined &&
-              (yield* adapterOptions.models).some(
-                (candidate) => candidate.slug === model && candidate.supportsAudioInput,
-              );
-            if (!sendAudio) continue;
-            const path = resolveAttachmentPath({
-              attachmentsDir: serverConfig.attachmentsDir,
-              attachment,
-            });
-            if (path === null) continue;
-            const size = yield* nativeAudioBytes(path, extension);
-            if (size === 0) continue;
-            audioBytes += size;
-            inputItems.push({ type: "localAudio", path });
-          }
-          // Codex limits each local audio file to 50 MiB. Bound each request to that budget.
-          if (audioBytes > 50 * 1024 * 1024) {
-            return inputItems.filter((item) => item.type !== "localAudio");
+            const path = audio.get(attachment);
+            if (path) inputItems.push({ type: "localAudio", path });
           }
           if (inputItems.length === 0) {
             return yield* toProtocolError("Turn requires non-empty text or attachments.");

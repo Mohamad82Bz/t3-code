@@ -1,6 +1,10 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it } from "@effect/vitest";
-import { ANTIGRAVITY_DEFAULT_MODEL, ProviderInstanceId } from "@t3tools/contracts";
+import {
+  ANTIGRAVITY_DEFAULT_MODEL,
+  ChatAttachmentId,
+  ProviderInstanceId,
+} from "@t3tools/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -51,6 +55,7 @@ const makeFixture = Effect.fn("makeAntigravityTextGenerationFixture")(function* 
     readonly outputs?: ReadonlyArray<string>;
     readonly prompt?: (context: PromptContext) => Effect.Effect<AcpSchema.PromptResponse, AcpError>;
     readonly sessionId?: string;
+    readonly audio?: boolean;
     readonly startupSkills?: boolean;
     readonly initialModel?: string;
     readonly rejectThinkingUpdate?: boolean;
@@ -121,7 +126,10 @@ const makeFixture = Effect.fn("makeAntigravityTextGenerationFixture")(function* 
             yield* fs.writeFileString(path.join(brainDirectory, "output.txt"), "helper artifact");
             return {
               sessionId: nativeSessionId,
-              initializeResult: { protocolVersion: 1 },
+              initializeResult: {
+                protocolVersion: 1,
+                agentCapabilities: { promptCapabilities: { audio: options.audio ?? false } },
+              },
               sessionSetupResult: { sessionId: nativeSessionId },
               modelConfigId: "model",
             };
@@ -247,6 +255,7 @@ const makeFixture = Effect.fn("makeAntigravityTextGenerationFixture")(function* 
 
   const textGeneration = yield* makeAntigravityTextGeneration({
     profileDirectory,
+    resolveAttachmentPath: () => path.join(projectDirectory, "voice.wav"),
     makeRuntime,
     withProcess,
   });
@@ -282,6 +291,35 @@ const makeFixture = Effect.fn("makeAntigravityTextGenerationFixture")(function* 
 });
 
 it.layer(NodeServices.layer)("AntigravityTextGeneration", (it) => {
+  it.effect.each([true, false])("sends a title WAV only when ACP advertises audio (%s)", (audio) =>
+    Effect.gen(function* () {
+      const fixture = yield* makeFixture({ audio });
+      const wav = Buffer.from(
+        "524946462600000057415645666d74201000000001000100803e0000007d00000200100064617461020000000000",
+        "hex",
+      );
+      const attachment = {
+        type: "file" as const,
+        id: ChatAttachmentId.make("voice"),
+        name: "voice.wav",
+        mimeType: "audio/wav",
+        sizeBytes: wav.length,
+      };
+      yield* fixture.fs.writeFile(
+        fixture.path.join(fixture.projectDirectory, attachment.name),
+        wav,
+      );
+      yield* fixture.textGeneration.generateThreadTitle({
+        ...fixture.titleInput,
+        message: "",
+        attachments: [attachment],
+      });
+      expect(fixture.state.prompts[0]?.prompt.slice(1)).toEqual(
+        audio ? [{ type: "audio", mimeType: "audio/wav", data: wav.toString("base64") }] : [],
+      );
+    }),
+  );
+
   it.effect("generates all helper types and cleans up", () =>
     Effect.gen(function* () {
       const fixture = yield* makeFixture({

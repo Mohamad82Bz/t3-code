@@ -5,7 +5,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 export const makeProcessProbe = Effect.gen(function* () {
   const started = yield* Deferred.make<number>();
-  const exited = yield* Deferred.make<void>();
+  const exited = yield* Deferred.make<void, Error>();
   const sockets = new Set<NodeNet.Socket>();
   const server = NodeNet.createServer((socket) => {
     sockets.add(socket);
@@ -18,6 +18,11 @@ export const makeProcessProbe = Effect.gen(function* () {
           Deferred.doneUnsafe(started, Effect.succeed(pid));
         }
       }
+    });
+    // Windows can reset the probe socket when the test forcibly stops the CLI.
+    socket.on("error", (error: NodeJS.ErrnoException) => {
+      if (error.code === "ECONNRESET" && Deferred.isDoneUnsafe(started)) return;
+      Deferred.doneUnsafe(exited, Effect.fail(error));
     });
     socket.on("close", () => {
       sockets.delete(socket);

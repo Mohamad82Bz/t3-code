@@ -1,4 +1,5 @@
-import { ProviderSetupError, TextGenerationError } from "@t3tools/contracts";
+import { acpAudioBlocks } from "@t3tools/provider-core/server/attachmentPrompt";
+import { type ChatAttachment, ProviderSetupError, TextGenerationError } from "@t3tools/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -57,6 +58,7 @@ type AntigravityTextRuntime = Pick<
 >;
 
 export interface AntigravityTextGenerationOptions {
+  readonly resolveAttachmentPath?: (attachment: ChatAttachment) => string | null;
   readonly profileDirectory: string;
   readonly defaultModel?: Effect.Effect<string | undefined>;
   readonly makeRuntime: (
@@ -252,6 +254,13 @@ export const makeAntigravityTextGeneration = Effect.fn("makeAntigravityTextGener
               }
             }
 
+            const audio =
+              input.operation === "generateThreadTitle" &&
+              input.attachments?.length &&
+              options.resolveAttachmentPath &&
+              started.initializeResult.agentCapabilities?.promptCapabilities?.audio === true
+                ? yield* acpAudioBlocks(input.attachments, options.resolveAttachmentPath, fs)
+                : [];
             const prompt = runtime.prompt({
               prompt: [
                 {
@@ -263,6 +272,7 @@ export const makeAntigravityTextGeneration = Effect.fn("makeAntigravityTextGener
                     input.prompt,
                   ].join("\n"),
                 },
+                ...audio,
               ],
             });
             const result = yield* prompt.pipe(

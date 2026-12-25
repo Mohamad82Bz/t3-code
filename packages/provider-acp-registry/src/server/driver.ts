@@ -1331,6 +1331,7 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
         load: Effect.promise(() => import("./textGeneration.ts")).pipe(
           Effect.flatMap(({ makeAcpRegistryTextGeneration }) =>
             makeAcpRegistryTextGeneration({
+              resolveAttachmentPath: host.resolveAttachmentPath,
               instanceId,
               settings: effectiveConfig,
               environment: processEnvironment,

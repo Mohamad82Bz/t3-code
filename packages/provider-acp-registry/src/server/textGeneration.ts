@@ -1,4 +1,5 @@
-import { TextGenerationError } from "@t3tools/contracts";
+import { acpAudioBlocks } from "@t3tools/provider-core/server/attachmentPrompt";
+import { type ChatAttachment, TextGenerationError } from "@t3tools/contracts";
 import { readCustomModelEntries } from "@t3tools/shared/model";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as FileSystem from "effect/FileSystem";
@@ -22,7 +23,9 @@ const TIMEOUT = "3 minutes";
 const isTextGenerationError = Schema.is(TextGenerationError);
 
 export const makeAcpRegistryTextGeneration = Effect.fn("AcpRegistryTextGeneration.make")(function* (
-  input: Omit<AcpRegistryConfigurationProbeInput, "cwd">,
+  input: Omit<AcpRegistryConfigurationProbeInput, "cwd"> & {
+    readonly resolveAttachmentPath?: (attachment: ChatAttachment) => string | null;
+  },
 ) {
   const catalog = yield* AcpRegistrySupport.AcpRegistryCatalog;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -85,9 +88,16 @@ export const makeAcpRegistryTextGeneration = Effect.fn("AcpRegistryTextGeneratio
           yield* runtime.setSessionModel(model);
         }
       }
+      const audio =
+        request.operation === "generateThreadTitle" &&
+        request.attachments?.length &&
+        input.resolveAttachmentPath &&
+        started.initializeResult.agentCapabilities?.promptCapabilities?.audio === true
+          ? yield* acpAudioBlocks(request.attachments, input.resolveAttachmentPath, fs)
+          : [];
       // Agent startup can take as long as the answer on a loaded machine; only the answer is timed.
       yield* runtime
-        .prompt({ prompt: [{ type: "text", text: request.prompt }] })
+        .prompt({ prompt: [{ type: "text", text: request.prompt }, ...audio] })
         .pipe(TextGenerationOperations.timeoutResponse(request));
       const text = [...(yield* Ref.get(messages)).values()].join("").trim();
       if (text.length === 0) {

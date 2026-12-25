@@ -10,9 +10,13 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import { createModelSelection } from "@t3tools/shared/model";
-import { expect } from "vite-plus/test";
+import { ChildProcessSpawner } from "effect/process";
+import { makeFakeCodexClient } from "../orchestration-v2/Adapters/CodexFakeClient.ts";
+import * as CodexProvider from "../provider/CodexProvider.ts";
+import { resolveAttachmentPath } from "../attachmentStore.ts";
+import { expect, vi } from "vite-plus/test";
 
-import { CodexSettings, ProviderInstanceId } from "@t3tools/contracts";
+import { ChatAttachmentId, CodexSettings, ProviderInstanceId } from "@t3tools/contracts";
 
 import * as ServerConfig from "../config.ts";
 import { makeProcessProbe, processProbeSource } from "../testUtils/processProbe.ts";
@@ -156,6 +160,7 @@ function withFakeCodexEnv<A, E, R>(
   input: FakeCodexInput & {
     launchArgs?: string;
     models?: ReadonlyArray<string>;
+    audioModel?: string;
     defaultModel?: string;
     cliVersion?: string | null;
   },
@@ -177,6 +182,7 @@ function withFakeCodexEnv<A, E, R>(
         models: (input.models ?? []).map((slug) => ({
           slug,
           name: slug,
+          supportsAudioInput: input.audioModel === slug,
           isCustom: false,
           ...(slug === input.defaultModel ? { isDefault: true } : {}),
           capabilities: null,
@@ -188,6 +194,77 @@ function withFakeCodexEnv<A, E, R>(
 }
 
 it.layer(layerCodexTextGenerationTest)("CodexTextGeneration", (it) => {
+  it.effect.each([true, false])(
+    "gates native audio on the resolved title model (audio: %s)",
+    (supported) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const { attachmentsDir } = yield* ServerConfig.ServerConfig;
+        const wav = Buffer.from(
+          "524946462600000057415645666d74201000000001000100803e0000007d00000200100064617461020000000000",
+          "hex",
+        );
+        const attachment = {
+          type: "file" as const,
+          id: ChatAttachmentId.make("voice"),
+          name: "voice.wav",
+          mimeType: "audio/wav",
+          sizeBytes: wav.length,
+        };
+        const path = resolveAttachmentPath({ attachmentsDir, attachment })!;
+        yield* fs.makeDirectory(attachmentsDir, { recursive: true });
+        yield* fs.writeFile(path, wav);
+        const { client, controller } = yield* makeFakeCodexClient({
+          onTurnStart: ({ threadId, turnId, controller }) =>
+            controller.emitTextTurn({ threadId, turnId, text: '{"title":"Native audio"}' }),
+        });
+        const open = vi.spyOn(CodexProvider, "withCodexAppServerClient").mockReturnValue(
+          Effect.succeed({
+            client,
+            pid: ChildProcessSpawner.ProcessId(1),
+            initialize: {
+              codexHome: attachmentsDir,
+              platformFamily: "unix",
+              platformOs: "linux",
+              userAgent: "test",
+            },
+          }),
+        );
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            open.mockRestore();
+          }),
+        );
+        const model = "future-model";
+        const result = yield* withFakeCodexEnv(
+          {
+            output: '{"title":"Metadata"}',
+            models: [model],
+            audioModel: supported ? model : "other-model",
+          },
+          (service) =>
+            service.generateThreadTitle({
+              modelSelection: createModelSelection(ProviderInstanceId.make("codex"), model),
+              message: "",
+              cwd: process.cwd(),
+              attachments: [attachment],
+            }),
+        );
+        expect(result.title).toBe(supported ? "Native audio" : "Metadata");
+        if (!supported) {
+          expect(open).not.toHaveBeenCalled();
+          return;
+        }
+        expect(
+          controller.requests().find((r) => r.method === "thread/start")?.params,
+        ).toMatchObject({ model, ephemeral: true, sandbox: "read-only", approvalPolicy: "never" });
+        expect(controller.requests().find((r) => r.method === "turn/start")?.params).toMatchObject({
+          input: [{ type: "text" }, { type: "localAudio", path }],
+          outputSchema: expect.anything(),
+        });
+      }),
+  );
+
   it.effect("kills a stalled exec CLI when its request is interrupted", () =>
     Effect.gen(function* () {
       const probe = yield* makeProcessProbe;

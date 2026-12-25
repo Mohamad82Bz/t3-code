@@ -1258,6 +1258,7 @@ export const AntigravityDriver: ProviderDriver<
       load: Effect.promise(() => import("../../textGeneration/AntigravityTextGeneration.ts")).pipe(
         Effect.flatMap(({ makeAntigravityTextGeneration }) =>
           makeAntigravityTextGeneration({
+            resolveAttachmentPath: host.resolveAttachmentPath,
             profileDirectory,
             defaultModel,
             withProcess: authFlow.withProcess,

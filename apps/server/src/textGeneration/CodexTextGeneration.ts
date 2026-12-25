@@ -1,3 +1,5 @@
+import type { CodexAppServerClient } from "effect-codex-app-server/client";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -16,6 +18,7 @@ import {
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
 
+import { codexAudioPaths } from "../provider/CodexAudio.ts";
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
@@ -24,7 +27,11 @@ import {
   codexMcpListLaunchArgs,
   resolveCodexLaunchArgs,
 } from "../provider/codexLaunchArgs.ts";
-import { codexAppServerEnvironment, probeCodexCliVersion } from "../provider/CodexProvider.ts";
+import {
+  codexAppServerEnvironment,
+  probeCodexCliVersion,
+  withCodexAppServerClient,
+} from "../provider/CodexProvider.ts";
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 import {
   normalizeCliError,
@@ -67,6 +74,7 @@ const codexMcpServerOffFlags = (names: ReadonlyArray<string>) =>
       ? []
       : ["--config", `mcp_servers.${name}.enabled=false`],
   );
+const decodeJson = Schema.decodeUnknownEffect(Schema.Json);
 const encodeJsonString = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 type CodexTextGenerationSnapshot = Pick<ServerProvider, "models" | "version" | "installedVersion">;
 // Codex's own snake_case feature names; Codex special-cases an ephemeral "thread_title".
@@ -93,6 +101,64 @@ const codexThreadSourceArgs = (
     ? ["--thread-source", source]
     : [];
 };
+
+const runAudioTitle = Effect.fn("CodexTextGeneration.runAudioTitle")(function* (
+  client: CodexAppServerClient["Service"],
+  {
+    cwd,
+    model,
+    prompt,
+    imagePaths,
+    audioPaths,
+    outputSchema,
+  }: {
+    readonly cwd: string;
+    readonly model: string;
+    readonly prompt: string;
+    readonly imagePaths: ReadonlyArray<string>;
+    readonly audioPaths: Iterable<string>;
+    readonly outputSchema: Schema.Json;
+  },
+) {
+  const { thread } = yield* client.request("thread/start", {
+    cwd,
+    model,
+    ephemeral: true,
+    threadSource: "thread_title",
+    sandbox: "read-only",
+    approvalPolicy: "never",
+  });
+  const done = yield* Deferred.make<string, TextGenerationError>();
+  let answer = "";
+  yield* client.handleServerNotification("item/completed", ({ threadId, item }) =>
+    Effect.sync(() => {
+      if (threadId === thread.id && item.type === "agentMessage") answer = item.text;
+    }),
+  );
+  yield* client.handleServerNotification("turn/completed", ({ threadId, turn }) => {
+    if (threadId !== thread.id) return Effect.void;
+    if (turn.status === "completed" && answer)
+      return Deferred.succeed(done, answer).pipe(Effect.asVoid);
+    return Deferred.fail(
+      done,
+      new TextGenerationError({
+        operation: "generateThreadTitle",
+        detail: "Codex did not return an audio title.",
+      }),
+    ).pipe(Effect.asVoid);
+  });
+  yield* client.request("turn/start", {
+    threadId: thread.id,
+    input: [
+      { type: "text", text: prompt },
+      ...imagePaths.map((path) => ({ type: "localImage" as const, path })),
+      ...Array.from(audioPaths, (path) => ({ type: "localAudio" as const, path })),
+    ],
+    outputSchema,
+  });
+  return yield* Effect.raceFirst(Deferred.await(done), client.awaitTermination);
+});
+
 export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(function* (
   codexConfig: CodexSettings,
   environment?: NodeJS.ProcessEnv,
@@ -276,15 +342,7 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
     S["DecodingServices"]
   > {
     const imagePaths = yield* materializeImageAttachments(attachments);
-    const schemaJson = yield* encodeJsonForOperation(
-      operation,
-      toJsonSchemaObject(outputSchemaJson),
-    );
-    const schemaPath = yield* writeTempFile(operation, "codex-schema", schemaJson);
-    const outputPath = yield* writeTempFile(operation, "codex-output", "").pipe(
-      Effect.onError(() => removeTempFileDir(schemaPath)),
-    );
-
+    const schema = toJsonSchemaObject(outputSchemaJson);
     const runCodexCommand = Effect.fn("runCodexJson.runCodexCommand")(function* () {
       const resolved = resolveRuntime
         ? yield* resolveRuntime.pipe(
@@ -359,18 +417,76 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
           compareSemverVersions(strictConfigVersion, "0.161.0") >= 0);
       // A launch-arg mcp_servers={...} table replaces ours and can re-enable dotted names.
       const launchArgsSetMcpTable = execLaunchArgs.some((arg) => /\bmcp_servers\s*=/.test(arg));
+      const generationArgs = [
+        // Before launch args: a later table would replace servers their -c flags define.
+        ...(mcpServersOff ? ["--config", mcpServersOff] : []),
+        ...execLaunchArgs,
+        // A user's MCP server could act on the text-generation prompt.
+        ...CODEX_NO_PLUGIN_ARGS,
+        ...(mcpServersOff && launchArgsSetMcpTable ? ["--config", mcpServersOff] : []),
+        // After launch args, so a launch arg's enabled=true cannot turn a server back on.
+        ...codexMcpServerOffFlags(enabledMcpServers),
+        "--config",
+        `model_reasoning_effort="${reasoningEffort}"`,
+        // Current Codex gives hooks precedence over the historical codex_hooks alias.
+        "--config",
+        "features.codex_hooks=false",
+        "--config",
+        "features.hooks=false",
+        ...(disableDaybreak ? ["--config", "daybreak=false"] : []),
+        ...(serviceTier ? ["--config", `service_tier="${serviceTier}"`] : []),
+      ];
+      if (operation === "generateThreadTitle" && attachments?.length) {
+        const audio = yield* codexAudioPaths({
+          attachments,
+          attachmentsDir: serverConfig.attachmentsDir,
+          fileSystem,
+          model,
+          models: Effect.succeed(models),
+        });
+        // codex exec only accepts images. An ephemeral app-server turn accepts native audio.
+        if (audio.size) {
+          return yield* Effect.gen(function* () {
+            const { client } = yield* withCodexAppServerClient({
+              binaryPath: binary,
+              cwd,
+              environment: env,
+              appServerArgs: [...generationArgs, "app-server"],
+            }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, commandSpawner));
+            return yield* runAudioTitle(client, {
+              cwd,
+              model,
+              prompt,
+              imagePaths,
+              audioPaths: audio.values(),
+              outputSchema: yield* decodeJson(schema),
+            });
+          }).pipe(
+            Effect.mapError(
+              (cause) =>
+                new TextGenerationError({
+                  operation,
+                  detail: "Failed to generate a title with Codex audio input.",
+                  cause,
+                }),
+            ),
+          );
+        }
+      }
+      const schemaJson = yield* encodeJsonForOperation(operation, schema);
+      const schemaPath = yield* Effect.acquireRelease(
+        writeTempFile(operation, "codex-schema", schemaJson),
+        removeTempFileDir,
+      );
+      const outputPath = yield* Effect.acquireRelease(
+        writeTempFile(operation, "codex-output", ""),
+        removeTempFileDir,
+      );
       const spawnCommand = yield* resolveSpawnCommand(
         binary,
         [
           "exec",
-          // Before launch args: a later table would replace servers their -c flags define.
-          ...(mcpServersOff ? ["--config", mcpServersOff] : []),
-          ...execLaunchArgs,
-          // A user's MCP server could act on the text-generation prompt.
-          ...CODEX_NO_PLUGIN_ARGS,
-          ...(mcpServersOff && launchArgsSetMcpTable ? ["--config", mcpServersOff] : []),
-          // After launch args, so a launch arg's enabled=true cannot turn a server back on.
-          ...codexMcpServerOffFlags(enabledMcpServers),
+          ...generationArgs,
           "--ephemeral",
           ...codexThreadSourceArgs(snapshot, operation),
           "--skip-git-repo-check",
@@ -378,15 +494,6 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
           "read-only",
           "--model",
           model,
-          "--config",
-          `model_reasoning_effort="${reasoningEffort}"`,
-          // Current Codex gives hooks precedence over the historical codex_hooks alias.
-          "--config",
-          "features.codex_hooks=false",
-          "--config",
-          "features.hooks=false",
-          ...(disableDaybreak ? ["--config", "daybreak=false"] : []),
-          ...(serviceTier ? ["--config", `service_tier="${serviceTier}"`] : []),
           "--output-schema",
           schemaPath,
           "--output-last-message",
@@ -439,29 +546,6 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
               : `Codex CLI command failed with code ${exitCode}.`,
         });
       }
-    });
-
-    const cleanup = Effect.all([removeTempFileDir(schemaPath), removeTempFileDir(outputPath)], {
-      concurrency: "unbounded",
-    }).pipe(Effect.asVoid);
-
-    return yield* Effect.gen(function* () {
-      yield* runCodexCommand().pipe(
-        Effect.scoped,
-        Effect.timeoutOption(investigate?.timeoutMs ?? CODEX_TIMEOUT_MS),
-        Effect.flatMap(
-          Option.match({
-            onNone: () =>
-              Effect.fail(
-                new TextGenerationError({ operation, detail: "Codex CLI request timed out." }),
-              ),
-            onSome: () => Effect.void,
-          }),
-        ),
-      );
-
-      const decodeOutput = Schema.decodeEffect(Schema.fromJsonString(outputSchemaJson));
-
       return yield* fileSystem.readFileString(outputPath).pipe(
         Effect.mapError(
           (cause) =>
@@ -471,19 +555,30 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
               cause,
             }),
         ),
-        Effect.flatMap(decodeOutput),
-        Effect.catchTags({
-          SchemaError: (cause) =>
-            Effect.fail(
-              new TextGenerationError({
-                operation,
-                detail: "Codex returned invalid structured output.",
-                cause,
-              }),
-            ),
-        }),
       );
-    }).pipe(Effect.ensuring(cleanup));
+    });
+
+    return yield* runCodexCommand().pipe(
+      Effect.scoped,
+      Effect.timeoutOrElse({
+        duration: investigate?.timeoutMs ?? CODEX_TIMEOUT_MS,
+        orElse: () =>
+          Effect.fail(
+            new TextGenerationError({ operation, detail: "Codex CLI request timed out." }),
+          ),
+      }),
+      Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(outputSchemaJson))),
+      Effect.catchTags({
+        SchemaError: (cause) =>
+          Effect.fail(
+            new TextGenerationError({
+              operation,
+              detail: "Codex returned invalid structured output.",
+              cause,
+            }),
+          ),
+      }),
+    );
   });
 
   return TextGenerationOperations.fromRunner("CodexTextGeneration", runCodexJson, {
