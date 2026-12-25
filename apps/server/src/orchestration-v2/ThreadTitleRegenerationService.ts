@@ -187,7 +187,7 @@ const make = Effect.gen(function* () {
             ? { message: "", attachments: [] }
             : {
                 message: isAttachmentOnlyBootstrapPrompt(message.text) ? "" : message.text,
-                attachments: message.role === "assistant" ? [] : message.attachments,
+                attachments: message.attachments,
               };
       } else {
         context = formatThreadTitleContext(

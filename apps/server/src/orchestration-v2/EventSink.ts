@@ -723,36 +723,12 @@ const layerBase: Layer.Layer<
       const batch = yield* CurrentProviderBatch;
       if (batch !== undefined) batch.eventCount += input.events.length;
       const event = input.events[0];
-      let effects = input.effects;
-      if (
-        event?.type === "message.updated" &&
-        event.payload.role === "assistant" &&
-        !event.payload.streaming &&
-        event.payload.text.trim()
-      ) {
-        const thread = yield* projectionStore
-          .getThread(event.threadId)
-          .pipe(
-            Effect.catchTags({ ProjectionStoreThreadNotFoundError: () => Effect.succeed(null) }),
-          );
-        const pending = thread?.titleRegeneration;
-        if (pending?.waitForAssistant) {
-          // A stable outbox id keeps the first reply even if more arrive before the title does.
-          effects = [
-            ...effects,
-            EffectOutbox.pendingThreadTitleGenerationEffect(pending.requestId, event.threadId, {
-              type: "initial",
-              messageId: event.payload.id,
-            }),
-          ];
-        }
-      }
       const prepareInsert = eventStore.prepareProgressInsert;
       if (
         batch === undefined &&
         event !== undefined &&
         input.events.length === 1 &&
-        effects.length === 0 &&
+        input.effects.length === 0 &&
         input.onlyIf === undefined &&
         input.commandId === undefined &&
         input.unlessNativeThreadOwned === undefined &&
@@ -845,15 +821,15 @@ const layerBase: Layer.Layer<
             events: normalized,
           });
           const outcomes = yield* applyStoredEvents(committed);
-          yield* effectOutbox.enqueue(effects);
+          yield* effectOutbox.enqueue(input.effects);
           return { committed, outcomes };
         }).pipe(Effect.withTracerEnabled(false)),
         ({ committed, outcomes }) =>
           Effect.gen(function* () {
-            if (effects.length > 0) {
+            if (input.effects.length > 0) {
               yield* effectOutbox.notifyAvailable(
-                EffectOutbox.lanesForEffects(effects),
-                effects.length,
+                EffectOutbox.lanesForEffects(input.effects),
+                input.effects.length,
               );
             }
             yield* publishStoredEvents(committed, outcomes);
