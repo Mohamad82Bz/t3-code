@@ -2605,7 +2605,7 @@ describe("AcpAdapter", () => {
             rawInput: { path: "src/env.ts" },
             locations: [{ path: "src/env.ts" }],
           },
-          { title: "Read src/env.ts", input: { path: "src/env.ts" }, viewedImagePath: undefined },
+          { title: "Read env.ts", input: { path: "src/env.ts" }, viewedImagePath: undefined },
         ],
         [
           "structured-image-read",
@@ -2615,7 +2615,7 @@ describe("AcpAdapter", () => {
             rawOutput: "View mockup.png",
           },
           {
-            title: "Read /workspace/mockup.png",
+            title: "Read mockup.png",
             input: { file_path: "/workspace/mockup.png", start_line: 0, end_line: 799 },
             viewedImagePath: "/workspace/mockup.png",
           },
@@ -2624,7 +2624,7 @@ describe("AcpAdapter", () => {
           "structured-padded-read",
           { title: "Read `report.txt `", rawInput: { file_path: "/workspace/report.txt " } },
           {
-            title: "Read /workspace/report.txt",
+            title: "Read report.txt",
             input: { file_path: "/workspace/report.txt " },
             viewedImagePath: undefined,
           },
@@ -2633,7 +2633,7 @@ describe("AcpAdapter", () => {
           "structured-padded-location-read",
           { title: "Read `report.txt `", locations: [{ path: "/workspace/report.txt " }] },
           {
-            title: "Read /workspace/report.txt",
+            title: "Read report.txt",
             input: { path: "/workspace/report.txt " },
             viewedImagePath: undefined,
           },
