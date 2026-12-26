@@ -1563,12 +1563,7 @@ function structuredFileChanges(toolCall: AcpToolCallState) {
   if (!Array.isArray(content)) return [];
   return content.flatMap((entry) => {
     const diff = unknownRecord(entry);
-    if (diff?.type !== "diff") return [];
-    if (!Array.isArray(diff.changes)) {
-      return typeof diff.path === "string" && diff.path.trim().length > 0
-        ? [{ operation: typeof diff.oldText === "string" ? "modify" : "create", path: diff.path }]
-        : [];
-    }
+    if (diff?.type !== "diff" || !Array.isArray(diff.changes)) return [];
     return diff.changes.flatMap((candidate) => {
       const change = unknownRecord(candidate);
       const operation = typeof change?.operation === "string" ? change.operation.trim() : "";
@@ -2500,7 +2495,10 @@ function buildAcpStandardToolTurnItem(input: {
         type: "file_change",
         fileName,
         ...(operation === undefined ? {} : { operation }),
-        ...(snippet ?? (unpreviewable || diffText === undefined ? {} : { diffStr: diffText })),
+        ...(snippet ??
+          (unpreviewable || diffText === undefined
+            ? {}
+            : { diffStr: diffText, ...fileChangeStats(diffText) })),
       };
     }
     case "fetch": {
