@@ -31,6 +31,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
+import { SecretInput } from "./SecretInput";
 import { SecretSourceInput, useSecretSources } from "./SecretSourceInput";
 import { FieldProblem, useSaveEnvironmentSettings } from "./SettingsItemRow";
 
@@ -70,6 +71,8 @@ export function UsageLimitSourceDialog({
   const [keyDraft, setKeyDraft] = useState<string | SecretReference>(
     isSecretReference(saved?.source.managementKey) ? saved.source.managementKey : "",
   );
+  const [inferenceUrl, setInferenceUrl] = useState(saved?.source.inferenceUrl ?? "");
+  const [inferenceKey, setInferenceKey] = useState<string | null>(null);
   const [keyValid, setKeyValid] = useState(true);
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -85,6 +88,11 @@ export function UsageLimitSourceDialog({
     url,
     typeof keyDraft === "string" ? keyDraft.trim() : keyDraft,
   );
+  const storedInferenceKey =
+    current && (current.inferenceUrl ?? current.url) === (inferenceUrl.trim() || url)
+      ? current.inferenceKey
+      : undefined;
+  const nextInferenceKey = inferenceKey?.trim() ?? storedInferenceKey;
   const duplicate = usageSourceWithUrl(sources, { kind, url }, saved?.id);
   const urlProblem =
     usageSourceUrlProblem(url, m) ?? (duplicate ? usageSourceUrlTaken(duplicate, m) : null);
@@ -100,6 +108,8 @@ export function UsageLimitSourceDialog({
       ...(label.trim() ? { label: label.trim() } : {}),
       url,
       managementKey: key.value,
+      ...(!http && inferenceUrl.trim() ? { inferenceUrl: inferenceUrl.trim() } : {}),
+      ...(!http && nextInferenceKey ? { inferenceKey: nextInferenceKey } : {}),
       enabled: current?.enabled ?? true,
     };
     setSaving(true);
@@ -214,6 +224,46 @@ export function UsageLimitSourceDialog({
                   onChange={(event) => setLabel(event.target.value)}
                 />
               </div>
+              {!http ? (
+                <>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="usage-source-inference-url">{gt`Inference URL (optional)`}</Label>
+                    <Input
+                      id="usage-source-inference-url"
+                      placeholder={gt`Defaults to the hub URL`}
+                      value={inferenceUrl}
+                      onChange={(event) => setInferenceUrl(event.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {gt`Used when CPA management and inference use different ports.`}
+                    </p>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="usage-source-inference-key">
+                      {gt`Inference API key (optional)`}
+                    </Label>
+                    <SecretInput
+                      id="usage-source-inference-key"
+                      configured={!!storedInferenceKey && inferenceKey === null}
+                      value={inferenceKey ?? ""}
+                      onChange={(event) => setInferenceKey(event.target.value)}
+                    />
+                    {storedInferenceKey && inferenceKey === null ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        onClick={() => setInferenceKey("")}
+                      >
+                        <T>Remove</T>
+                      </Button>
+                    ) : null}
+                    <p className="text-xs text-muted-foreground">
+                      {gt`Otherwise Start Quota uses a client key from the hub. Keys stay on ${{ environment: environmentLabel }}.`}
+                    </p>
+                  </div>
+                </>
+              ) : null}
               <FieldProblem>
                 {removed ? gt`This usage source no longer exists.` : null}
               </FieldProblem>
