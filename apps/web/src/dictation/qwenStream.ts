@@ -1,4 +1,5 @@
-import type { DesktopDictationSessionConfig, ClientSettings } from "@t3tools/contracts";
+import type { DesktopDictationSessionConfig } from "@t3tools/contracts/ipc";
+import type { ClientSettings } from "@t3tools/contracts/settings";
 
 export function filterQwenPunctuation(text: string, punctuation: boolean): string {
   if (punctuation) return text;

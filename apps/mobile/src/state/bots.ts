@@ -1,9 +1,11 @@
-import { WS_METHODS, type EnvironmentId } from "@t3tools/contracts";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   createEnvironmentRpcCommand,
   createEnvironmentRpcSubscriptionAtomFamily,
 } from "@t3tools/client-runtime/state/runtime";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentServerConfigsAtom, serverEnvironment } from "./server";
 
@@ -34,7 +36,10 @@ export const mutateBot = createEnvironmentRpcCommand(connectionAtomRuntime, {
 });
 
 export const mobileBotProfilesAtom = Atom.make((get) => {
-  const profiles = new Map<EnvironmentId, ReadonlyArray<import("@t3tools/contracts").BotProfile>>();
+  const profiles = new Map<
+    EnvironmentId,
+    ReadonlyArray<import("@t3tools/contracts/bots").BotProfile>
+  >();
   for (const [environmentId, config] of get(environmentServerConfigsAtom)) {
     if (config.environment.capabilities.bots !== true) continue;
     const snapshot = AsyncResult.getOrElse(get(botsSnapshotAtom(environmentId)), () => null);

@@ -1,7 +1,8 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it } from "@effect/vitest";
-import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS, SecretProviderId } from "@t3tools/contracts";
+import { SecretProviderId } from "@t3tools/contracts/secretReference";
+import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS } from "@t3tools/contracts/speech";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -165,6 +166,22 @@ it.effect.each(["openai", "xai", "elevenlabs"] as const)(
         expect(yield* transcribe()).toBe("hello");
         expect(upstream.mock.calls[4]?.[0]).toEqual(url);
       }
+      yield* service.setKey(provider, Redacted.make("chosen"));
+      const original = new TextEncoder().encode("....ftypM4A ...");
+      yield* service
+        .transcribe(
+          provider,
+          original,
+          DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+          undefined,
+          undefined,
+          "m4a",
+        )
+        .pipe(Effect.provideService(FetchHttpClient.Fetch, upstream));
+      const file = (upstream.mock.calls.at(-1)![1]!.body as FormData).get("file") as File;
+      expect(file.name).toBe("dictation.m4a");
+      expect(file.type).toBe("audio/mp4");
+      expect(new Uint8Array(yield* Effect.promise(() => file.arrayBuffer()))).toEqual(original);
     }),
 );
 

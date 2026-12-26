@@ -1,4 +1,5 @@
-import type { EnvironmentId, UsageLimitSourceSnapshot } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { UsageLimitSourceSnapshot } from "@t3tools/contracts/providerUsageLimits";
 import { remainingPercent } from "@t3tools/shared/usageLimits";
 
 export interface CodexQuotaReplenishment {

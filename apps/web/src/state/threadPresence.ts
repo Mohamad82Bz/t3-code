@@ -5,8 +5,9 @@ import {
   presentThreadSpectators,
   threadPresenceTarget,
 } from "@t3tools/client-runtime/state/thread-presence";
-import type { EnvironmentId, ThreadId, ThreadSpectators } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadSpectators } from "@t3tools/contracts/threadPresence";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Option from "effect/Option";
 import { useSyncExternalStore } from "react";
 

@@ -1,12 +1,10 @@
-import type {
-  BotAvatarDrawing,
-  BranchNamingOptions,
-  ChatAttachment,
-  ModelSelection,
-  ProjectId,
-  PullRequestReviewGuide,
-  TextGenerationError,
-} from "@t3tools/contracts";
+import type { BotAvatarDrawing } from "@t3tools/contracts/bots";
+import type { BranchNamingOptions } from "@t3tools/contracts/settings";
+import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestReviewGuide } from "@t3tools/contracts/pullRequestReviewGuide";
+import type { TextGenerationError } from "@t3tools/contracts/git";
 import type * as Duration from "effect/Duration";
 import type * as Effect from "effect/Effect";
 
@@ -57,7 +55,7 @@ export interface BranchNameGenerationInput {
   attachments?: ReadonlyArray<ChatAttachment> | undefined;
   modelSelection: ModelSelection;
   projectId?: ProjectId | null | undefined;
-  /** How long to wait for the model's answer once the provider is ready, not for it to start. */
+  /** Limits the model's answer, and separately any wait for a provider update. Startup is not counted. */
   responseTimeout?: `${number} ${Duration.Unit}` | undefined;
 }
 
@@ -81,6 +79,8 @@ export interface ThreadTitleGenerationInput {
 export interface ThreadTitleGenerationResult {
   title: string;
   needsRefinement?: boolean | undefined;
+  /** The model would not title the thread, so `title` is not one. */
+  declined?: boolean | undefined;
 }
 
 export interface ReviewGuideStackLayer {

@@ -1,9 +1,7 @@
 import { useGT } from "gt-react";
-import {
-  type EnvironmentId,
-  type UsageLimitSourceAccount,
-  type UsageLimitSourceId,
-} from "@t3tools/contracts";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type UsageLimitSourceAccount } from "@t3tools/contracts/providerUsageLimits";
+import { type UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
 import {
   collectCodexCredentialSources,
   remainingPercent,

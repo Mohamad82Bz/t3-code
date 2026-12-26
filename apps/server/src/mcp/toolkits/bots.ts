@@ -1,11 +1,9 @@
-import {
-  BOT_CREATOR_THREAD_ID,
-  DEFAULT_BOT_APPEARANCE,
-  OrchestratorMcpFailure,
-  ThreadId,
-  TrimmedNonEmptyString,
-} from "@t3tools/contracts";
-import { McpSchema, Tool, Toolkit } from "effect/ai";
+import { BOT_CREATOR_THREAD_ID, DEFAULT_BOT_APPEARANCE } from "@t3tools/contracts/bots";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { ThreadId, TrimmedNonEmptyString } from "@t3tools/contracts/baseSchemas";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
+import * as Toolkit from "effect/ai/Toolkit";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

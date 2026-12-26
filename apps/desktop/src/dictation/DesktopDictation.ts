@@ -1,12 +1,11 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Dictation reads a local user-owned token file.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
+import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
 import {
-  DEFAULT_CLIENT_SETTINGS,
-  type ClientSettings,
   type DesktopDictationSessionConfig,
   type DesktopDictationShortcutEvent,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/ipc";
 import { parseKeybindingShortcut } from "@t3tools/shared/keybindings";
 import * as Electron from "electron";
 import * as Context from "effect/Context";

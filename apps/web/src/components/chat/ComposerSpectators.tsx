@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import type { ThreadSpectators } from "@t3tools/contracts";
+import type { ThreadSpectators } from "@t3tools/contracts/threadPresence";
 
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";

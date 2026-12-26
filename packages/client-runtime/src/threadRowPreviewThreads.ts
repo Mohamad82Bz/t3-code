@@ -1,16 +1,16 @@
+import type { ThreadSpectators } from "@t3tools/contracts/threadPresence";
 import { presentThreadShell, type EnvironmentProject } from "./state/models.ts";
 import type { EnvironmentThreadShell } from "./state/shell.ts";
 import {
   EnvironmentId,
-  type ThreadSpectators,
-  IssueTrackerKind,
-  type OrchestrationV2ThreadShell,
   ProjectId,
-  type ProviderInstanceId,
   RunId,
   RuntimeRequestId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { IssueTrackerKind } from "@t3tools/contracts/issue";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import { mSource, msg, type M } from "gt-i18n";
 

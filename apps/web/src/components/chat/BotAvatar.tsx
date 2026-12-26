@@ -1,4 +1,8 @@
-import { DEFAULT_BOT_APPEARANCE, type BotAppearance, type BotProfile } from "@t3tools/contracts";
+import {
+  DEFAULT_BOT_APPEARANCE,
+  type BotAppearance,
+  type BotProfile,
+} from "@t3tools/contracts/bots";
 import { renderAvatarSvg } from "open-bot-avatar";
 import { mountAvatar } from "open-bot-avatar/dom";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";

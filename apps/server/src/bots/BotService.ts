@@ -5,12 +5,10 @@ import {
   BOT_CREATOR_THREAD_ID,
   DEFAULT_BOT_APPEARANCE,
   type BotsSnapshot,
-  CommandId,
-  ProjectId,
-  ThreadId,
   type BotMutation,
   type BotProfile,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bots";
+import { CommandId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -1,13 +1,12 @@
+import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
+import { type EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  ORCHESTRATION_V2_WS_METHODS,
-  resolveEnvironmentMachineKind,
-  type EnvironmentId,
   type SubscribeThreadPresenceInput,
-  type ThreadId,
   type ThreadSpectators,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadPresence";
 import * as Stream from "effect/Stream";
-import type { Atom } from "effect/reactivity";
+import type * as Atom from "effect/reactivity/Atom";
 
 import type { EnvironmentPresentation } from "../connection/presentation.ts";
 import type { EnvironmentRegistry } from "../connection/registry.ts";

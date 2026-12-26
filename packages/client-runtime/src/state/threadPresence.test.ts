@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  DEFAULT_SERVER_SETTINGS,
-  EnvironmentId,
   SubscribeThreadPresenceInput,
-  ThreadId,
-  type EnvironmentMachineKind,
   type ThreadSpectator,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadPresence";
+import { type EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

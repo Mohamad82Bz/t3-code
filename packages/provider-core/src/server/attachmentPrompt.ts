@@ -4,11 +4,11 @@ import * as Stream from "effect/Stream";
 import {
   type ChatAttachment,
   type ChatImageAttachment,
-  isProviderSendTurnSupportedImageMimeType,
-  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
   type SnapShotAccessibility,
   type SnapShotAccessibilityNode,
-} from "@t3tools/contracts";
+  isProviderSendTurnSupportedImageMimeType,
+  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
+} from "@t3tools/contracts/chatAttachment";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
 
@@ -252,7 +252,7 @@ export const providerMessageTextWithAttachmentPaths = Effect.fn(
   return truncated ? `${text}\n\n${truncationNotice}` : text;
 });
 
-function hasWavAudio(bytes: Buffer): boolean {
+export function hasWavAudio(bytes: Buffer): boolean {
   const riffSize = bytes.readUInt32LE(4);
   const end = riffSize === 0xffffffff ? bytes.length : riffSize + 8;
   let blockAlign = 0;

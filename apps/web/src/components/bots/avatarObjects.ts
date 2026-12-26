@@ -1,4 +1,4 @@
-import type { BotAppearance } from "@t3tools/contracts";
+import type { BotAppearance } from "@t3tools/contracts/bots";
 import { validateAvatar, type AvatarDefinition, type AvatarMotion } from "open-bot-avatar";
 import type { AvatarState } from "./threebot/character";
 import { objectAvatarGallery as gallery } from "@t3tools/shared/botAvatars";

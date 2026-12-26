@@ -1,4 +1,4 @@
-import { BOT_CREATOR_THREAD_ID, type BotProfile } from "@t3tools/contracts";
+import { BOT_CREATOR_THREAD_ID, type BotProfile } from "@t3tools/contracts/bots";
 import {
   type EnvironmentThreadShell,
   threadRuntimeIsActive,

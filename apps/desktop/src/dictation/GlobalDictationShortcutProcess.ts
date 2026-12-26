@@ -2,7 +2,7 @@
 // oxlint-disable effecttsgo/node-builtin-import -- This desktop-only helper owns a Node child process.
 import * as NodeChildProcess from "node:child_process";
 
-import type { KeybindingShortcut } from "@t3tools/contracts";
+import type { KeybindingShortcut } from "@t3tools/contracts/keybindings";
 
 export function startGlobalDictationShortcutProcess(
   workerPath: string,

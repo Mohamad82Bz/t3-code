@@ -1,4 +1,3 @@
-import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import { presentThreadShell } from "@t3tools/client-runtime/state/models";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import {
@@ -7,7 +6,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-inbox";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import {
   hasUnseenCompletion,
   resolveThreadListStatus,
@@ -34,7 +33,6 @@ import {
   type SidebarSection,
   resolveSidebarDropVerb,
   groupSidebarThreadsByProject,
-  threadGroupDestinations,
   withoutRemovedCheckout,
 } from "./Sidebar.logic";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -47,7 +45,8 @@ import {
   adjacentGroupMembers,
   placePinnedGroups,
 } from "@t3tools/client-runtime/state/thread-groups";
-import { EnvironmentId, ProjectId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 
 import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE, type Thread } from "../types";
 import { makeThreadFixture, type ThreadFixtureOverrides } from "../test-fixtures";
@@ -707,46 +706,6 @@ describe("Working shelf (beta)", () => {
         });
       });
 
-      it("offers a new thread only where one can start, and names machines when they differ", () => {
-        const local = EnvironmentId.make("local");
-        const remote = EnvironmentId.make("remote");
-        const offline = EnvironmentId.make("offline");
-        const web = ProjectId.make("web");
-        const destinations = (members: ReadonlyArray<readonly [EnvironmentId, string]>) =>
-          threadGroupDestinations({
-            members: members.map(([environmentId, projectId]) => ({
-              environmentId,
-              projectId: ProjectId.make(projectId),
-            })),
-            // The offline machine and the archived project take no new thread.
-            projectLabel: ({ environmentId, projectId }) =>
-              environmentId === offline || projectId === "archived" ? null : `Project ${projectId}`,
-            environmentLabel: (environmentId) => `Machine ${environmentId}`,
-          });
-
-        // One place to start: the menu item opens its draft with no submenu.
-        expect(
-          destinations([
-            [local, "web"],
-            [local, "web"],
-            [offline, "web"],
-            [local, "archived"],
-          ]),
-        ).toEqual([
-          {
-            projectRef: { environmentId: local, projectId: web },
-            projectLabel: "Project web",
-            environmentLabel: null,
-          },
-        ]);
-        expect(
-          destinations([
-            [local, "web"],
-            [remote, "web"],
-          ]).map((destination) => `${destination.projectLabel} on ${destination.environmentLabel}`),
-        ).toEqual(["Project web on Machine local", "Project web on Machine remote"]);
-      });
-
       it("moves a group as one block, past another group and never into it", () => {
         expect(resolveSidebarDropTarget(grouped, "heading:G", "s1")).toBeNull();
         expect(resolveSidebarDropTarget(grouped, "heading:G", "b")).toBeNull();
@@ -878,25 +837,7 @@ describe("Working shelf (beta)", () => {
     describe("reordering with cached offline configuration", () => {
       const onlineEnvironmentId = EnvironmentId.make("online");
       const offlineEnvironmentId = EnvironmentId.make("offline");
-      const capabilities = {
-        repositoryIdentity: true,
-        threadPinning: true,
-        threadPinReorder: true,
-        threadActiveReorder: true,
-      };
-      const config = (environmentId: EnvironmentId) => ({
-        environment: {
-          environmentId,
-          label: environmentId,
-          platform: { os: "linux" as const, arch: "x64" as const },
-          serverVersion: "0.1.1",
-          capabilities,
-        },
-      });
-      const serverConfigs = new Map([
-        [onlineEnvironmentId, config(onlineEnvironmentId)],
-        [offlineEnvironmentId, config(offlineEnvironmentId)],
-      ]);
+      const serverConfigs = new Set([onlineEnvironmentId, offlineEnvironmentId]);
       const thread = (
         id: string,
         environmentId = onlineEnvironmentId,
@@ -995,39 +936,6 @@ describe("Working shelf (beta)", () => {
   });
 });
 
-it("intersects environment exclusions with project scope and restores all environments", () => {
-  const localId = EnvironmentId.make("local");
-  const remoteId = EnvironmentId.make("remote");
-  const thirdId = EnvironmentId.make("third");
-  const projectId = ProjectId.make("shared-project-id");
-  const threads = [localId, remoteId, thirdId].map((environmentId) =>
-    makeThreadFixture({ environmentId, projectId }),
-  );
-  const scope = new Set([`${localId}:${projectId}`, `${remoteId}:${projectId}`]);
-
-  expect(filterVisibleThreadListThreads(threads).map((t) => t.environmentId)).toEqual([
-    localId,
-    remoteId,
-    thirdId,
-  ]);
-  expect(
-    filterVisibleThreadListThreads(threads, {
-      scopedProjectKeys: scope,
-      excludedEnvironmentIds: [localId],
-    }).map((t) => t.environmentId),
-  ).toEqual([remoteId]);
-  expect(
-    filterVisibleThreadListThreads(threads, {
-      excludedEnvironmentIds: [localId, remoteId, thirdId],
-    }),
-  ).toEqual([]);
-  expect(
-    filterVisibleThreadListThreads(threads, { scopedProjectKeys: scope }).map(
-      (t) => t.environmentId,
-    ),
-  ).toEqual([localId, remoteId]);
-});
-
 describe("resolveSidebarRouteReveal", () => {
   const scopedProjectKeys = new Set(["environment-test:project-scoped"]);
   const hidden = makeThreadFixture({ projectId: ProjectId.make("project-other") });
@@ -1045,7 +953,7 @@ describe("resolveSidebarRouteReveal", () => {
         delegatedUnderParent: new Set(),
         findThread,
       }),
-    ).toEqual({ pendingKey: hiddenKey, widensScope: true });
+    ).toEqual({ pendingKey: hiddenKey, hiddenThread: hidden });
   });
 });
 

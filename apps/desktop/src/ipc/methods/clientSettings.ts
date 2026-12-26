@@ -1,4 +1,4 @@
-import { ClientSettingsSchema } from "@t3tools/contracts";
+import { ClientSettingsSchema } from "@t3tools/contracts/settings";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -7,6 +7,7 @@ import { applyLanguage } from "../../i18n/messages.ts";
 import * as DesktopClientSettings from "../../settings/DesktopClientSettings.ts";
 import * as DesktopSnapShot from "../../snapShot/DesktopSnapShot.ts";
 import * as DesktopDictation from "../../dictation/DesktopDictation.ts";
+import * as DesktopTray from "../../window/DesktopTray.ts";
 import * as IpcChannels from "../channels.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
 
@@ -31,6 +32,8 @@ export const setClientSettings = DesktopIpc.makeIpcMethod({
     yield* clientSettings.set(settings);
     yield* snapShot.configure(settings);
     yield* dictation.configure(settings);
+    const tray = yield* DesktopTray.DesktopTray;
+    yield* tray.configure(settings.keepRunningInTray);
     yield* applyLanguage(settings.language);
   }),
 });

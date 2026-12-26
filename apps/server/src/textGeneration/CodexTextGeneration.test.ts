@@ -10,13 +10,15 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import { createModelSelection } from "@t3tools/shared/model";
-import { ChildProcessSpawner } from "effect/process";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { makeFakeCodexClient } from "../orchestration-v2/Adapters/CodexFakeClient.ts";
 import * as CodexProvider from "../provider/CodexProvider.ts";
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import { expect, vi } from "vite-plus/test";
 
-import { ChatAttachmentId, CodexSettings, ProviderInstanceId } from "@t3tools/contracts";
+import { ChatAttachmentId } from "@t3tools/contracts/chatAttachment";
+import { CodexSettings } from "@t3tools/contracts/settings";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 
 import * as ServerConfig from "../config.ts";
 import { makeProcessProbe, processProbeSource } from "../testUtils/processProbe.ts";
@@ -222,6 +224,7 @@ it.layer(layerCodexTextGenerationTest)("CodexTextGeneration", (it) => {
           Effect.succeed({
             client,
             pid: ChildProcessSpawner.ProcessId(1),
+            listSkills: () => Effect.die("Unexpected skill discovery"),
             initialize: {
               codexHome: attachmentsDir,
               platformFamily: "unix",

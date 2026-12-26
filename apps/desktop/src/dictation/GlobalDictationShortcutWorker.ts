@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/global-timers -- This child process polls Win32 key state outside an Effect fiber.
-import type { KeybindingShortcut } from "@t3tools/contracts";
+import type { KeybindingShortcut } from "@t3tools/contracts/keybindings";
 
 import { loadWindowsForegroundApi } from "../electron/WindowsForeground.ts";
 

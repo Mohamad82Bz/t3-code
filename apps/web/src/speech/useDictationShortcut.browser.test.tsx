@@ -1,7 +1,7 @@
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@t3tools/shared/keybindings";
 import { createRef, useRef, useState, type RefObject } from "react";
 import { expect, it, vi } from "vite-plus/test";
-import type { DesktopDictationShortcutEvent } from "@t3tools/contracts";
+import type { DesktopDictationShortcutEvent } from "@t3tools/contracts/ipc";
 import { act, render, stubGlobal } from "../../test/render";
 import { userEvent } from "vite-plus/test/browser";
 import { ComposerStashMenu } from "../components/chat/ComposerStashMenu";

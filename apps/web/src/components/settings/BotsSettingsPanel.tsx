@@ -2,16 +2,16 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   BOT_CREATOR_THREAD_ID,
   DEFAULT_BOT_APPEARANCE,
-  DEFAULT_SERVER_SETTINGS,
   type BotProfile,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/bots";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { randomUUID } from "../../lib/utils";
-import type { ModelSelection } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { pickModelSelection } from "@t3tools/shared/model";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT } from "gt-react";
 import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { useId, useState } from "react";
@@ -237,7 +237,11 @@ function BotProfileEditor({
   );
   const providers = useEnvironmentProviders().get(environmentId) ?? EMPTY_SERVER_PROVIDERS;
   const entries = providerInstanceEntriesFor(providers, settings, null);
-  const modelDisabledReason = useScopedModelDisabledReason(settings, entries);
+  const modelDisabledReason = useScopedModelDisabledReason(
+    "defaultModelSelection",
+    settings,
+    entries,
+  );
   const [name, setName] = useState(bot?.name ?? "");
   const [avatar, setAvatar] = useState(() => (bot ? botAppearance(bot) : DEFAULT_BOT_APPEARANCE));
   const [editingAvatar, setEditingAvatar] = useState(false);

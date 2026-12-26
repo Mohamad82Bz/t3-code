@@ -2,12 +2,10 @@ import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import {
-  BotAvatarDrawing,
-  type ChatAttachment,
-  type ModelSelection,
-  TextGenerationError,
-} from "@t3tools/contracts";
+import { BotAvatarDrawing } from "@t3tools/contracts/bots";
+import { type ChatAttachment } from "@t3tools/contracts/chatAttachment";
+import { type ModelSelection } from "@t3tools/contracts/modelSelection";
+import { TextGenerationError } from "@t3tools/contracts/git";
 import { formatGeneratedBranchName, sanitizeFeatureBranchName } from "@t3tools/shared/git";
 import { extractJsonObject } from "@t3tools/shared/schemaJson";
 
@@ -221,6 +219,7 @@ export function fromRunner(
     return {
       title: yield* generatedThreadTitle(generated.title),
       ...(generated.needsRefinement ? { needsRefinement: true } : {}),
+      ...("declined" in generated && generated.declined ? { declined: true } : {}),
     };
   });
 

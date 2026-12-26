@@ -5,7 +5,7 @@ import {
   presentThreadSpectators,
   threadPresenceTarget,
 } from "@t3tools/client-runtime/state/thread-presence";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useSyncExternalStore } from "react";
 import { AppState, View } from "react-native";
 

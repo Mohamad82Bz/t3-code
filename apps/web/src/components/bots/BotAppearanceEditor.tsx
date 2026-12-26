@@ -1,4 +1,4 @@
-import { DEFAULT_BOT_APPEARANCE, type BotAppearance } from "@t3tools/contracts";
+import { DEFAULT_BOT_APPEARANCE, type BotAppearance } from "@t3tools/contracts/bots";
 import { useGT } from "gt-react";
 import { useRef, useState } from "react";
 import { Button } from "../ui/button";

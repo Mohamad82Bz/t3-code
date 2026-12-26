@@ -3,9 +3,10 @@ import {
   presentThreadSpectators,
   threadPresenceOverviewTarget,
 } from "@t3tools/client-runtime/state/thread-presence";
-import type { EnvironmentId, ThreadId, ThreadSpectators } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadSpectators } from "@t3tools/contracts/threadPresence";
 import * as Option from "effect/Option";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 

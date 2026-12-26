@@ -1,5 +1,5 @@
 import { useGT } from "gt-react-native";
-import type { ThreadSpectators } from "@t3tools/contracts";
+import type { ThreadSpectators } from "@t3tools/contracts/threadPresence";
 import { View } from "react-native";
 
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";

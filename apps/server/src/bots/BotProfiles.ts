@@ -1,9 +1,5 @@
-import {
-  BotOperationError,
-  BotsSnapshot,
-  type BotProfile,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { BotOperationError, BotsSnapshot, type BotProfile } from "@t3tools/contracts/bots";
+import { type ThreadId } from "@t3tools/contracts/baseSchemas";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

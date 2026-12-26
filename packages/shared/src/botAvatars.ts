@@ -1,6 +1,6 @@
 import avatarConfig from "./avatar-config.json" with { type: "json" };
 import objectAvatarGallery from "./object-avatars.json" with { type: "json" };
-import type { BotAppearance, BotProfile } from "@t3tools/contracts";
+import type { BotAppearance, BotProfile } from "@t3tools/contracts/bots";
 
 export { avatarConfig, objectAvatarGallery };
 const TAU = Math.PI * 2;

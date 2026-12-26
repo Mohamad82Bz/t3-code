@@ -4,8 +4,10 @@ import {
   presentThreadSpectators,
   threadPresenceOverviewTarget,
 } from "@t3tools/client-runtime/state/thread-presence";
-import type { EnvironmentId, ThreadId, ThreadSpectators } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadSpectators } from "@t3tools/contracts/threadPresence";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import { connectionAtomRuntime } from "../connection/runtime.ts";
 import { currentAppState, onAppStateChange } from "../platform/deviceSignals.ts";

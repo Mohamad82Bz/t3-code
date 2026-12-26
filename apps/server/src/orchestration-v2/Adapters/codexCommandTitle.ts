@@ -1,5 +1,7 @@
 import { fileBasename } from "@t3tools/shared/path";
-import type { V2ItemStartedNotification__CommandAction } from "effect-codex-app-server/schema";
+import type { V2ThreadItem } from "effect-codex-app-server/schema";
+
+type CommandAction = Extract<V2ThreadItem, { type: "commandExecution" }>["commandActions"][number];
 
 function compactTitle(value: string) {
   const text = value.replace(/\s+/gu, " ").trim();
@@ -46,7 +48,7 @@ function fallbackTitle(command: string) {
   return /^[\w.-]+$/u.test(name) && name.length <= 30 ? `Run ${name}` : "Run command";
 }
 
-function actionTitle(action: V2ItemStartedNotification__CommandAction) {
+function actionTitle(action: CommandAction) {
   switch (action.type) {
     case "read":
       return `Read ${fileBasename(action.path) || action.name}`;
@@ -61,10 +63,7 @@ function actionTitle(action: V2ItemStartedNotification__CommandAction) {
   }
 }
 
-export function codexCommandTitle(
-  command: string,
-  actions: ReadonlyArray<V2ItemStartedNotification__CommandAction>,
-) {
+export function codexCommandTitle(command: string, actions: ReadonlyArray<CommandAction>) {
   // Codex supplies the original shell payload in commandActions, without the display wrapper.
   const title = explicitTitle(actions[0]?.command ?? command);
   if (title) return title;

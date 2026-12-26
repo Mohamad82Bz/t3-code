@@ -1,4 +1,4 @@
-import { DEFAULT_BOT_APPEARANCE, type BotAppearance } from "@t3tools/contracts";
+import { DEFAULT_BOT_APPEARANCE, type BotAppearance } from "@t3tools/contracts/bots";
 import { avatarHex, avatarSilhouettePath, objectAvatarGallery } from "@t3tools/shared/botAvatars";
 import { decodeBotAvatarDefinition } from "@t3tools/shared/botAvatarDefinition";
 import { Image } from "expo-image";

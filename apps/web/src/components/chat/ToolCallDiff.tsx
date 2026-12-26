@@ -1,6 +1,6 @@
 import { useGT } from "gt-react";
 import { FileDiff } from "@pierre/diffs/react";
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 
 import { useTheme } from "../../hooks/useTheme";
 import { buildFileDiffIdentityKey, resolveDiffThemeName } from "../../lib/diffRendering";

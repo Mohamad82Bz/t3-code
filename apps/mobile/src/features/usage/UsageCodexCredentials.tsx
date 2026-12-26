@@ -1,11 +1,11 @@
 import { useGT } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  type EnvironmentId,
   type UsageLimitSourceAccount,
-  type UsageLimitSourceId,
   type UsageLimitSourceAccountActionInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerUsageLimits";
+import { type UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
 import {
   collectCodexCredentialSources,
   remainingPercent,

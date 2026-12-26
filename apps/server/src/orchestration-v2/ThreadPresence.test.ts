@@ -1,15 +1,14 @@
 import { assert, it } from "@effect/vitest";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
+import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
+import { WsRpcGroup } from "@t3tools/contracts/rpc";
 import {
-  EnvironmentId,
-  ThreadId,
-  AuthOrchestrationReadScope,
-  ORCHESTRATION_V2_WS_METHODS,
-  WsRpcGroup,
   type SubscribeThreadPresenceInput,
   type ThreadSpectator,
   type ThreadSpectators,
   type ThreadPresenceSnapshot,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadPresence";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
